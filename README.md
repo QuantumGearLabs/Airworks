@@ -1,4 +1,4 @@
-# AirWorks V3.4
+# AirWorks V3.5
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -51,3 +51,7 @@ ATC distinguishes fixed-wing aircraft, helicopters and ground vehicles. Helicopt
 ## Airport spawning
 
 New games start with an airport chooser: Northport, Seabreeze, Westfield or Mountain Ridge. An existing saved flight resumes directly without moving the aircraft. The **Spawn / Recovery** button opens the airport chooser at any time; moving or recovering keeps the current aircraft, owned fleet, money and world incidents, but cancels active contracts and onboard faults (as the original recovery feature did). Planes spawn at a clear runway threshold when available, otherwise a parking apron; helicopters use H1 (or the apron when occupied); rescue trucks spawn on the service apron. Restarting through Maintenance requires confirmation and also opens the chooser.
+
+## Expanded AI traffic
+
+28 AI vehicles are assigned roles from shuffled decks containing every fleet vehicle, ensuring all twelve models appear with random assignments. Passenger, general aviation, cargo, medical, maritime rescue, search/relief, firefighting and airport ground recovery can all operate. Fixed-wing traffic uses the ten runways and reserved parking stands; helicopters fly separate arrivals and departures at H1, hold or divert when a pad is unavailable, and ground rescue vehicles patrol airport service lanes or travel to a runway incident. Specialist aircraft can make advisory passes near compatible SOS calls without claiming or completing a player's emergency. Radar distinguishes planes, helicopters and ground units; ATC shows nearby callsigns and roles. Existing SOS, Mayday and airport-spawn systems remain available.
