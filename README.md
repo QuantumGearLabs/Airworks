@@ -1,4 +1,4 @@
-# AirWorks V3.5
+# AirWorks V3.6
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -20,7 +20,7 @@ Click **SOS dispatch** next to the radar, or access it through Airport services.
 - Forced landing / remote medical evacuation: land close, hold E to stabilize, then hold E to board and land at any airport for handover.
 - Offshore distress: hover 36–118 ft above the raft and hold E to operate the winch; transport survivors to any airport.
 - Wildfire: use Ember 220 or Blaze H-4, make two low-level drops by pressing E, reload at any airport if needed, and land at any airport for the final report.
-- Runway engine fire: use the free Sentinel R-4 fire engine. Stop at the wreck, hold E to spray foam and attach the tow cable, then drive to the marked recovery bay. Release the wreck there and file the report. The runway remains closed until cleared.
+- Runway engine fire: use the free Sentinel R-4 fire engine. Stop within 38 m of the wreck and hold E once to extinguish the fire and automatically attach the tow cable. Drive to the bright turquoise RECOVERY BAY with the wreck attached; stop inside the marked box and press E to unload, reopen the runway and finish the entire contract for one reward. No separate tow job or report is needed.
 - Urgent patient transfer: collect at the specified airport in a medical aircraft and fly to any airport for handover (take off before handing over at the pickup airport).
 - Missing survey aircraft: perform a low-altitude scan and relay the coordinates.
 - Emergency supply drop: fly low across the marked zone, then press E to deploy supplies.
@@ -55,3 +55,7 @@ New games start with an airport chooser: Northport, Seabreeze, Westfield or Moun
 ## Expanded AI traffic
 
 28 AI vehicles are assigned roles from shuffled decks containing every fleet vehicle, ensuring all twelve models appear with random assignments. Passenger, general aviation, cargo, medical, maritime rescue, search/relief, firefighting and airport ground recovery can all operate. Fixed-wing traffic uses the ten runways and reserved parking stands; helicopters fly separate arrivals and departures at H1, hold or divert when a pad is unavailable, and ground rescue vehicles patrol airport service lanes or travel to a runway incident. Specialist aircraft can make advisory passes near compatible SOS calls without claiming or completing a player's emergency. Radar distinguishes planes, helicopters and ground units; ATC shows nearby callsigns and roles. Existing SOS, Mayday and airport-spawn systems remain available.
+
+## Fire engine recovery navigation
+
+Every airport now has a physical, paved recovery bay south of H1, with illuminated corners, a large sign, painted unloading area and separate service lane. The fire engine switches to a local airport map near its target, displays the target distance and steering direction, and shows the towed wreck instead of a stale incident dot. Both truck and wreck must be inside the bay and stopped to finish. Older fire jobs already at the cable or report stage remain playable.
