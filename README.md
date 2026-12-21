@@ -1,4 +1,4 @@
-# AirWorks V3.0
+# AirWorks V3.1
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -16,13 +16,15 @@ Original 3D aviation sandbox. Serve the repository root as a static site (GitHub
 
 Click **SOS dispatch** next to the radar, or access it through Airport services. Each incident lists its required vehicle and reward. Accept any compatible open mission; additional emergencies appear over time.
 
-- Forced landing / remote medical evacuation: land close, hold E to stabilize, then hold E to board and return to base for handover.
-- Offshore distress: hover 36–118 ft above the raft and hold E to operate the winch; transport survivors to base.
-- Wildfire: use Ember 220 or Blaze H-4, make two low-level drops by pressing E, reload at the airport if needed, and return.
+- Forced landing / remote medical evacuation: land close, hold E to stabilize, then hold E to board and land at any airport for handover.
+- Offshore distress: hover 36–118 ft above the raft and hold E to operate the winch; transport survivors to any airport.
+- Wildfire: use Ember 220 or Blaze H-4, make two low-level drops by pressing E, reload at any airport if needed, and land at any airport for the final report.
 - Runway engine fire: use the free Sentinel R-4 fire engine. Stop at the wreck, hold E to spray foam and attach the tow cable, then drive to the marked recovery bay. Release the wreck there and file the report. The runway remains closed until cleared.
-- Urgent patient transfer: collect at the specified airport in a medical aircraft and deliver to the destination.
+- Urgent patient transfer: collect at the specified airport in a medical aircraft and fly to any airport for handover (take off before handing over at the pickup airport).
 - Missing survey aircraft: perform a low-altitude scan and relay the coordinates.
 - Emergency supply drop: fly low across the marked zone, then press E to deploy supplies.
+
+After completing SOS fieldwork, stop at **any airport** and hold E to hand over survivors or submit the report. The radar suggests the nearest available airport, but you can choose another. Refilling firefighting water is also allowed at any airport. Runway wrecks must still be towed to their local recovery bay, and ordinary passenger/cargo contracts retain their specified destinations. Existing saved SOS missions automatically use the flexible return rules.
 
 The fleet has twelve vehicles, including the free fire engine. Progress, incident states and current rescue stage are stored in browser-local saves; V1 progress migrates automatically.
 

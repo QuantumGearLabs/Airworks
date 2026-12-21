@@ -348,9 +348,19 @@ function drawPlayer(dt){let s=spec(p.aircraft);activeMesh.position.set(p.x,p.y,p
  else{offset=pos.clone().add(new T.Vector3(0,170+Math.min(p.y*.12,150),90));target=pos.clone();}
  if(cameraMode===1){camera.position.copy(offset);camera.up.set(Math.sin(p.bank)*.65,Math.cos(p.bank),0);}else{camera.position.lerp(offset,1-Math.exp(-dt*5));camera.up.set(0,1,0);}camera.lookAt(target);
 }
+// The incident and towing bay remain fixed; air rescue handovers and refills do not.
+function flexibleRescuePhase(m){return m?.kind==='rescue'&&['deliver','return','handover','refill'].includes(m.phase);}
+function rescueAirportEligible(a,m){return !!a&&!(m.rescueKind==='transfer'&&m.phase==='deliver'&&a.id===m.pickupAirport&&!m.departedPickup);}
+function rescueReturnAirport(m){
+ const landed=airportOnGround(),s=spec(p.aircraft);
+ if(rescueAirportEligible(landed,m))return landed;
+ const available=airports.filter(a=>rescueAirportEligible(a,m));
+ const open=available.filter(a=>s.heli||s.road||a.runways.some(r=>!runwayIncident(r)));
+ return (open.length?open:available).slice().sort((a,b)=>dist(p,a)-dist(p,b))[0];
+}
 function missionTarget(){let m=p.mission;if(!m)return null;if(m.kind==='rescue'){
  if(m.phase==='towdrive'||m.phase==='towrelease'){const a=airports.find(a=>a.id===m.dest);return {x:a.x+180,z:a.z-280,id:'RECOVERY BAY'};}
- if(m.phase==='deliver'||m.phase==='return'||m.phase==='refill'||m.phase==='handover')return airports.find(a=>a.id===(m.phase==='refill'?m.origin:m.dest));
+ if(flexibleRescuePhase(m))return rescueReturnAirport(m);
  return activeIncident();
  }return airports.find(a=>a.id===m.dest);}
 function rescuePhase(i){return ({field:'stabilize',winch:'winch',fire:'drop',truck:'foam',transfer:'load',search:'scan',supply:'supply'})[rescueTypes[i.kind].mode];}
@@ -374,8 +384,12 @@ function phaseStatus(){
  const m=p.mission,i=activeIncident(),s=spec(p.aircraft),target=missionTarget(),d=target?dist(p,target):Infinity,a=airportOnGround(),h=agl(),v=Math.abs(p.speed),near=i?dist(p,i):Infinity;
  if(!m||m.kind!=='rescue')return null;
  function result(ready,text,action,duration=0){return {ready,text,action,duration,progress:m.progress||0};}
- if(['deliver','return','handover'].includes(m.phase))return result(!!a&&a.id===m.dest,'Return to '+(target?.name||'base')+'; stop and hold E to '+(m.phase==='deliver'?'handover survivors':'complete the operation')+'.','Handover at base',5);
- if(m.phase==='refill')return result(!!a&&a.id===m.origin,'Land at '+(target?.name||'base')+' and hold E to reload the water tank.','Reload water',6);
+ if(['deliver','return','handover'].includes(m.phase)){
+  const ready=!p.crashed&&rescueAirportEligible(a,m),verb=s.road?'Drive to':'Land at',action=m.phase==='deliver'?'hand over patients/survivors':'complete the operation';
+  const leave=m.rescueKind==='transfer'&&m.phase==='deliver'&&!!a&&a.id===m.pickupAirport&&!m.departedPickup;
+  return result(ready,ready?'Stopped at '+a.name+'. Hold E to '+action+'.':(leave?'Take off with your patient first. ': '')+verb+' ANY airport; stop and hold E to '+action+'. Suggested: '+(target?.name||'nearest airport')+'.',m.phase==='deliver'?'Handover survivors':'File rescue report',5);
+ }
+ if(m.phase==='refill')return result(!!a&&!p.crashed,a?'Stopped at '+a.name+'. Hold E to reload water.':'Land at ANY airport to reload the water tank. Suggested: '+(target?.name||'nearest airport')+'.','Reload water',6);
  if(!i)return result(false,'Incident no longer available. Return to an airport to abandon the job.','Incident unavailable');
  if(m.phase==='stabilize')return result(p.ground&&v<2.5&&near<75,'Land within 75 m of the scene, stop and hold E to stabilize survivors.','Provide first aid',8);
  if(m.phase==='load')return result(p.ground&&v<2.5&&(i.kind==='transfer'?!!a&&a.id===i.airport:near<75),'Stop '+(i.kind==='transfer'?'at '+airports.find(a=>a.id===i.airport).name:'within 75 m of the incident')+' and hold E to board patients.','Load survivors',7);
@@ -391,28 +405,28 @@ function phaseStatus(){
 function advanceRescue(){
  const m=p.mission,i=activeIncident(),s=spec(p.aircraft);if(!m)return;m.progress=0;p.rescueHold=false;
  if(m.phase==='stabilize'){m.phase='load';toast('Survivors stabilized. Hold E again to load them.');}
- else if(m.phase==='load'||m.phase==='winch'){finishIncident(i);m.phase='deliver';toast('Survivors aboard. Fly to '+airports.find(a=>a.id===m.dest).name+'.');}
+ else if(m.phase==='load'||m.phase==='winch'){if(i?.kind==='transfer'){m.pickupAirport=i.airport;m.departedPickup=false;}finishIncident(i);m.phase='deliver';toast('Survivors aboard. Land at any airport to hand them over.');}
  else if(m.phase==='foam'){m.phase='towattach';toast('Fire extinguished. Move close and hold E to attach the tow cable.');}
  else if(m.phase==='towattach'){m.phase='towdrive';m.towX=i.x;m.towZ=i.z;toast('Tow attached. Drive to the recovery bay shown on the radar; keep speed below 45 km/h.');}
  else if(m.phase==='towdrive'){finishIncident(i);m.phase='return';toast('Runway clear! Stop here and hold E to submit your report.');}
  else if(m.phase==='drop'){if(!i||p.water<=0)return;dropEffect('water');p.water--;i.remaining=Math.max(0,(i.remaining??2)-1);m.drops++;
-  if(i.remaining===0){finishIncident(i);m.phase='return';toast('Fire extinguished! Return to base.');}
-  else if(p.water===0){m.phase='refill';toast('Water tank empty. Return to origin for a refill.');}
+  if(i.remaining===0){finishIncident(i);m.phase='return';toast('Fire extinguished! Land at any airport to file your report.');}
+  else if(p.water===0){m.phase='refill';toast('Water tank empty. Land at any airport for a refill.');}
   else{m.cooldown=6;toast('Water drop successful. Make another pass to extinguish the remaining fire.');}
  }
  else if(m.phase==='refill'){p.water=s.water||2;m.phase='drop';toast('Tank reloaded. Return to the wildfire.');}
- else if(m.phase==='scan'){finishIncident(i);m.phase='return';toast('Aircraft located! Coordinates transmitted to ground rescue. Return to base.');radio('Dispatch: Ground response dispatched to your coordinates.');}
- else if(m.phase==='supply'){dropEffect('crate');finishIncident(i);m.phase='return';toast('Supply crate delivered. Return to base.');}
+ else if(m.phase==='scan'){finishIncident(i);m.phase='return';toast('Aircraft located! Coordinates transmitted. Land at any airport to file your report.');radio('Dispatch: Ground response dispatched to your coordinates.');}
+ else if(m.phase==='supply'){dropEffect('crate');finishIncident(i);m.phase='return';toast('Supply crate delivered. Land at any airport to file your report.');}
  else if(['deliver','return','handover'].includes(m.phase)){completeJob();return;}
  save(true);
 }
-function tickRescue(dt){const m=p.mission;if(!m||m.kind!=='rescue')return;if(m.cooldown>0)m.cooldown=Math.max(0,m.cooldown-dt);const status=phaseStatus();if(!status||!status.duration)return;
+function tickRescue(dt){const m=p.mission;if(!m||m.kind!=='rescue'||p.crashed)return;if(m.rescueKind==='transfer'&&m.phase==='deliver'&&!p.ground)m.departedPickup=true;if(m.cooldown>0)m.cooldown=Math.max(0,m.cooldown-dt);const status=phaseStatus();if(!status||!status.duration)return;
  const holding=keys.has('KeyE')||p.rescueHold;if(holding&&status.ready){m.progress=(m.progress||0)+dt;if(m.progress>=status.duration){advanceRescue();keys.delete('KeyE');}}
  else if(!status.ready&&m.progress>0)m.progress=Math.max(0,m.progress-dt*.6);
 }
 function interact(){
  if(p.crashed){showRecovery();return;}let m=p.mission,a=airportOnGround();
- if(m?.kind==='rescue'){const status=phaseStatus();if(status?.ready&&!status.duration){if(m.cooldown>0){toast('Prepare the next pass — '+Math.ceil(m.cooldown)+' seconds.');return;}advanceRescue();return;}if(status?.ready&&status.duration){toast('Hold E or hold the action button to continue the rescue.');return;}if(a&&m.phase!=='deliver'){openServices();return;}toast(status?.text||'Follow the SOS marker.');return;}
+ if(m?.kind==='rescue'){const status=phaseStatus();if(status?.ready&&!status.duration){if(m.cooldown>0){toast('Prepare the next pass — '+Math.ceil(m.cooldown)+' seconds.');return;}advanceRescue();return;}if(status?.ready&&status.duration){toast('Hold E or hold the action button to continue the rescue.');return;}if(a&&!flexibleRescuePhase(m)){openServices();return;}toast(status?.text||'Follow the SOS marker.');return;}
  if(m&&m.phase==='deliver'&&a&&a.id===m.dest){completeJob();return;}
  if(a){openServices();return;}toast('Airport services are available when landed and stopped at an airport.');
 }
@@ -441,7 +455,7 @@ function showTab(name){tab=name;let a=airportOnGround(),s=spec(p.aircraft);if(!a
   content.innerHTML='<p class="note">'+(p.mission?'Finish or abandon your current contract before taking another SOS.':'Select an incident appropriate for your current vehicle. Multiple emergencies can remain active at once.')+'</p>'+ (rows.join('')||'<p>No open SOS calls. New incidents will appear as you play.</p>')+(a?'<p class="note">The free Sentinel R-4 fire engine is available under Fleet. Helicopter and tanker crews can respond in flight.</p>':'<p class="note">To switch vehicles, land and stop at an airport.</p>');
   content.querySelectorAll('[data-sos]').forEach(b=>b.onclick=()=>beginJob('rescue',b.dataset.sos));return;
  }else if(name==='jobs'){
-  if(p.mission){content.innerHTML='<p class="note">You already have an active contract. Fly to its indicated destination to complete it.</p><div class="job"><div><h3>'+p.mission.title+'</h3><p>Reward '+fmt(p.mission.reward)+' · '+p.mission.phase+'</p></div><button class="danger" id="cancelJob">Abandon</button></div>';$('cancelJob').onclick=()=>{p.mission=null;p.rescueHold=false;save(true);toast('Contract abandoned.');showTab('jobs');};return;}
+  if(p.mission){content.innerHTML='<p class="note">You already have an active contract. Follow the active contract instructions to complete it.</p><div class="job"><div><h3>'+p.mission.title+'</h3><p>Reward '+fmt(p.mission.reward)+' · '+p.mission.phase+'</p></div><button class="danger" id="cancelJob">Abandon</button></div>';$('cancelJob').onclick=()=>{p.mission=null;p.rescueHold=false;save(true);toast('Contract abandoned.');showTab('jobs');};return;}
   let html='<p class="note">Choose a contract. Your aircraft determines which jobs you can carry.</p>';
   for(let b of airports.filter(b=>b!==a)){let km=(dist(a,b)/1000).toFixed(1);for(let kind of ['passenger','cargo']){let amount=kind==='passenger'?Math.ceil(s.pass*.75):Math.floor(s.cargo*.72);if(!amount||s.road)continue;let reward=Math.round(270+dist(a,b)*.081+amount*(kind==='passenger'?9:.25));html+='<div class="job"><div><span class="tag">'+(kind==='passenger'?'PASSENGER CHARTER':'AIR FREIGHT')+'</span><h3>'+b.name+'</h3><p>'+km+' km · '+amount+(kind==='passenger'?' passengers':' kg cargo')+' · '+fmt(reward)+'</p></div><button data-job="'+kind+'" data-dest="'+b.id+'">Accept</button></div>';}}
   html+='<button class="primary" id="seeSOS">Open SOS dispatch · '+p.incidents.length+' open calls</button>';content.innerHTML=html;$('seeSOS').onclick=()=>showTab('sos');content.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>beginJob(b.dataset.job,b.dataset.dest));
@@ -485,7 +499,7 @@ function ui(){let a=nearestAirport(),s=spec(p.aircraft),r=selectedRunway(a),busy
 
  let m=p.mission,target=missionTarget(),act=$('action'),progress=$('rescueProgress'),status=m?.kind==='rescue'?phaseStatus():null;progress.hidden=!status||!status.duration;
  if(!m){const n=nearestIncident();$('missionTitle').textContent='Free flight';$('missionDesc').textContent='Explore the region or accept passenger, cargo or SOS work.';$('missionMeta').textContent=n?p.incidents.length+' SOS calls · nearest '+(dist(p,n)/1000).toFixed(1)+' km':'';act.textContent='Open airport services';}
- else if(status){$('missionTitle').textContent=m.title;$('missionDesc').textContent=status.text;$('missionMeta').textContent=(target?(dist(p,target)/1000).toFixed(2)+' km · ':'')+fmt(m.reward)+' · '+(status.ready?'READY':'APPROACH');act.textContent=(status.duration?'Hold E · ':'Press E · ')+status.action;if(status.duration){$('rescueFill').style.width=clamp(status.progress/status.duration*100,0,100)+'%';$('rescueLabel').textContent=Math.floor(status.progress)+' / '+status.duration+' s';}}
+ else if(status){$('missionTitle').textContent=m.title;$('missionDesc').textContent=status.text;$('missionMeta').textContent=(target?(dist(p,target)/1000).toFixed(2)+' km · ':'')+fmt(m.reward)+' · '+(status.ready?'READY':flexibleRescuePhase(m)?'ANY AIRPORT':'APPROACH');act.textContent=(status.duration?'Hold E · ':'Press E · ')+status.action;if(status.duration){$('rescueFill').style.width=clamp(status.progress/status.duration*100,0,100)+'%';$('rescueLabel').textContent=Math.floor(status.progress)+' / '+status.duration+' s';}}
  else{$('missionTitle').textContent=m.title;$('missionDesc').textContent='Land and stop at '+(target?.name||'destination')+'; press E to unload.';$('missionMeta').textContent=(target?(dist(p,target)/1000).toFixed(1)+' km · ':'')+fmt(m.reward)+' reward';act.textContent='Complete delivery (E)';}
  let warn=p.crashed?'AIRCRAFT DAMAGED':paused?'PAUSED':!p.ground&&!s.heli&&!s.road&&p.speed<runwaySpd(s)?'STALL · LOWER NOSE / ADD POWER':!p.ground&&p.y<25&&!p.gear?'LOW ALTITUDE · GEAR UP':p.fuel<8?'LOW FUEL':busy&&p.ground&&!s.road&&runwayContains(r,p.x,p.z,20,35)?'HOLD · RUNWAY OCCUPIED / CLOSED':'';
  $('warning').hidden=!warn;$('warning').textContent=warn;
