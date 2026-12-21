@@ -1,4 +1,4 @@
-# AirWorks V3.3
+# AirWorks V3.4
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -47,3 +47,7 @@ Choose the runway in the ATC panel and press R for clearance. When stopped at an
 After 65–120 seconds of airborne play, a random fault can occur: engine power loss, fuel leak, reduced control authority, landing gear jam (planes with gear retracted), rotor fault (helicopters), electrical smoke or onboard medical emergency (passenger-capable aircraft). These are fictional game mechanics, not aviation procedures. Open the onboard emergency panel, declare Mayday with R, hold J to complete the interactive checklist, and manually land and stop at any airport. Hold J again to report the emergency and restore systems. Fault state is saved separately from SOS contracts; recovery cancels it. Autopilot disengages during onboard emergencies.
 
 ATC distinguishes fixed-wing aircraft, helicopters and ground vehicles. Helicopters use the existing marked H1 helipads and can reposition there via **Airport services → Helipad**. A helicopter clearance never reserves a runway. Fixed-wing Mayday calls reserve a suitable available strip and incoming AI goes around, while runway closures and grounded traffic remain respected. Ground rescue trucks receive ground-control instructions instead of takeoff/landing clearances. All flying and landing remain manual.
+
+## Airport spawning
+
+New games start with an airport chooser: Northport, Seabreeze, Westfield or Mountain Ridge. An existing saved flight resumes directly without moving the aircraft. The **Spawn / Recovery** button opens the airport chooser at any time; moving or recovering keeps the current aircraft, owned fleet, money and world incidents, but cancels active contracts and onboard faults (as the original recovery feature did). Planes spawn at a clear runway threshold when available, otherwise a parking apron; helicopters use H1 (or the apron when occupied); rescue trucks spawn on the service apron. Restarting through Maintenance requires confirmation and also opens the chooser.
