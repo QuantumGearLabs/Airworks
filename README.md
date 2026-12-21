@@ -1,4 +1,4 @@
-# AirWorks V3.1
+# AirWorks V3.2
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -9,6 +9,7 @@ Original 3D aviation sandbox. Serve the repository root as a static site (GitHub
 - **F** flaps: lower takeoff and approach speeds. **G** landing gear. **C** camera.
 - **E** interact. Hold E for timed rescue stages, and tap E to release water or supplies.
 - **R** request ATC clearance. **X** emergency beacon (fire engine: audible siren).
+- **H** or **Autopilot** button: cruise straight ahead at the current heading, altitude and forward speed. Available on planes and helicopters in established flight (at least 100 ft AGL). It never follows a route, turns toward a destination, takes off, lands or avoids collisions. Press H again or use a flight control to disengage immediately. Autopilot disengages on ground contact, low fuel/unsafe speed, the map boundary and loading a save.
 - **P/Esc** pause. Helicopter throttle 46–54% holds altitude; ↑ moves forward, ↓ backwards.
 - Takeoff: extend flaps, build speed to the displayed rotation speed, gently pull up, then retract gear and flaps. Landing: extend gear/flaps, match approach speed, align with runway and descend gently. The HUD shows glide path, alignment and approach speed. Ground effect and forgiving touchdown tolerances help with manual landings.
 

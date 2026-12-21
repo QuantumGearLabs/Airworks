@@ -7,3 +7,5 @@
 @media(max-width:760px){.flight-guide{font-size:9px;padding:4px}.approach{top:85px;font-size:9px;max-width:50%}.dispatch-button{white-space:normal}.left .contract .rescue-progress .line{font-size:10px}}
 
 .runway-picker{margin:9px 0 6px}.runway-picker label{display:flex;justify-content:space-between;color:#b4d9e5;font-size:11px;font-weight:800;margin-bottom:4px}.runway-picker select{width:100%;padding:7px 8px;border:1px solid #466878;border-radius:5px;background:#122c3e;color:#e0f4fa;font:inherit;font-size:12px}.runway-actions{display:flex;gap:7px}.runway-actions button{white-space:nowrap;padding:9px}.tabs{flex-wrap:wrap}
+
+#autopilot{display:block;width:100%;margin-top:7px;padding:6px 8px;font-size:11px;font-weight:750;text-align:center}#autopilot.engaged{background:#174b42;border-color:#72dfb2;color:#b7f9db}#autopilot:disabled{opacity:.55}@media(max-width:760px){#autopilot{font-size:9px;padding:5px 3px}}
