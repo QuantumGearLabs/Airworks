@@ -1,4 +1,4 @@
-# AirWorks V3.2
+# AirWorks V3.3
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -8,7 +8,7 @@ Original 3D aviation sandbox. Serve the repository root as a static site (GitHub
 - **Space** wheel brakes (helicopters: slow and descend).
 - **F** flaps: lower takeoff and approach speeds. **G** landing gear. **C** camera.
 - **E** interact. Hold E for timed rescue stages, and tap E to release water or supplies.
-- **R** request ATC clearance. **X** emergency beacon (fire engine: audible siren).
+- **R** request ATC clearance or declare Mayday during an onboard emergency. **J** (hold) performs the current emergency checklist or final report. **X** emergency beacon (fire engine: audible siren).
 - **H** or **Autopilot** button: cruise straight ahead at the current heading, altitude and forward speed. Available on planes and helicopters in established flight (at least 100 ft AGL). It never follows a route, turns toward a destination, takes off, lands or avoids collisions. Press H again or use a flight control to disengage immediately. Autopilot disengages on ground contact, low fuel/unsafe speed, the map boundary and loading a save.
 - **P/Esc** pause. Helicopter throttle 46–54% holds altitude; ↑ moves forward, ↓ backwards.
 - Takeoff: extend flaps, build speed to the displayed rotation speed, gently pull up, then retract gear and flaps. Landing: extend gear/flaps, match approach speed, align with runway and descend gently. The HUD shows glide path, alignment and approach speed. Ground effect and forgiving touchdown tolerances help with manual landings.
@@ -41,3 +41,9 @@ Ten independently operable strips across the existing four airports:
 - Mountain Ridge: 36R/18L, 36L/18R.
 
 Choose the runway in the ATC panel and press R for clearance. When stopped at an airport, open **Airport services → Runways** and select a direction to reposition at the corresponding takeoff threshold. Connected taxiways, directional runway markings, threshold lights and approach indicators work for each strip. A runway emergency closes the specific affected runway; other strips can continue operating. AI traffic selects available runways, approaches, lands, taxis to the apron, then taxis back to its assigned departure runway. The player remains fully manual.
+
+## In-flight emergencies and aircraft-aware ATC
+
+After 65–120 seconds of airborne play, a random fault can occur: engine power loss, fuel leak, reduced control authority, landing gear jam (planes with gear retracted), rotor fault (helicopters), electrical smoke or onboard medical emergency (passenger-capable aircraft). These are fictional game mechanics, not aviation procedures. Open the onboard emergency panel, declare Mayday with R, hold J to complete the interactive checklist, and manually land and stop at any airport. Hold J again to report the emergency and restore systems. Fault state is saved separately from SOS contracts; recovery cancels it. Autopilot disengages during onboard emergencies.
+
+ATC distinguishes fixed-wing aircraft, helicopters and ground vehicles. Helicopters use the existing marked H1 helipads and can reposition there via **Airport services → Helipad**. A helicopter clearance never reserves a runway. Fixed-wing Mayday calls reserve a suitable available strip and incoming AI goes around, while runway closures and grounded traffic remain respected. Ground rescue trucks receive ground-control instructions instead of takeoff/landing clearances. All flying and landing remain manual.
