@@ -1,16 +1,29 @@
-# AirWorks
+# AirWorks V2.0
 
-Original 3D aviation sandbox. Open `index.html` from any static HTTP server (GitHub Pages works). All files are self-contained; a bundled Three.js module is included and a Canvas software fallback handles browsers without WebGL.
+Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
-## Flight controls
+## Flight and ground controls
 
-- W/S: increase/decrease throttle.
-- Arrow Down/Up: pull nose up / push nose down. Left/right arrows: bank or steer on the ground.
-- A/D: yaw/rudder; Space: wheel brakes.
-- G: gear (fixed skids for helicopters); F: flaps; C: camera.
-- E: airport services, contract delivery, or rescue pickup; R: request ATC clearance.
-- P or Escape: pause. Helicopters use throttle for lift (50% hover), Up to move forwards, Down to move backwards, and Space to descend.
+- **W/S** increase/decrease throttle. **↓/↑** pull up/push down; **←/→** bank or steer. **A/D** yaw/rudder.
+- **Space** wheel brakes (helicopters: slow and descend).
+- **F** flaps: lower takeoff and approach speeds. **G** landing gear. **C** camera.
+- **E** interact. Hold E for timed rescue stages, and tap E to release water or supplies.
+- **R** request ATC clearance. **X** emergency beacon (fire engine: audible siren).
+- **P/Esc** pause. Helicopter throttle 46–54% holds altitude; ↑ moves forward, ↓ backwards.
+- Takeoff: extend flaps, build speed to the displayed rotation speed, gently pull up, then retract gear and flaps. Landing: extend gear/flaps, match approach speed, align with runway and descend gently. The HUD shows glide path, alignment and approach speed. Ground effect and forgiving touchdown tolerances help with manual landings.
 
-Start at Northport International with $2,500. Park at an airport and press E to access the aircraft shop, refueling, and contracts. Land at the selected destination and stop, then press E to receive your reward. For rescue, use a helicopter to land within 55 m of the incident and return to the assigned airport. Progress is saved locally by the Save button and every 15 seconds.
+## SOS dispatch
 
-Three.js is MIT licensed; the copyright header is retained in three.mjs.
+Click **SOS dispatch** next to the radar, or access it through Airport services. Each incident lists its required vehicle and reward. Accept any compatible open mission; additional emergencies appear over time.
+
+- Forced landing / remote medical evacuation: land close, hold E to stabilize, then hold E to board and return to base for handover.
+- Offshore distress: hover 36–118 ft above the raft and hold E to operate the winch; transport survivors to base.
+- Wildfire: use Ember 220 or Blaze H-4, make two low-level drops by pressing E, reload at the airport if needed, and return.
+- Runway engine fire: use the free Sentinel R-4 fire engine. Stop at the wreck, hold E to spray foam and attach the tow cable, then drive to the marked recovery bay. Release the wreck there and file the report. The runway remains closed until cleared.
+- Urgent patient transfer: collect at the specified airport in a medical aircraft and deliver to the destination.
+- Missing survey aircraft: perform a low-altitude scan and relay the coordinates.
+- Emergency supply drop: fly low across the marked zone, then press E to deploy supplies.
+
+The fleet has twelve vehicles, including the free fire engine. Progress, incident states and current rescue stage are stored in browser-local saves; V1 progress migrates automatically.
+
+Three.js is MIT licensed; the copyright header and license are retained.
