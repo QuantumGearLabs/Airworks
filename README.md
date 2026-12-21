@@ -1,4 +1,4 @@
-# AirWorks V2.0
+# AirWorks V3.0
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -27,3 +27,14 @@ Click **SOS dispatch** next to the radar, or access it through Airport services.
 The fleet has twelve vehicles, including the free fire engine. Progress, incident states and current rescue stage are stored in browser-local saves; V1 progress migrates automatically.
 
 Three.js is MIT licensed; the copyright header and license are retained.
+
+
+## Multiple runways
+
+Ten independently operable strips across the existing four airports:
+- Northport International: 36R/18L, 36L/18R, 06/24.
+- Seabreeze Coastal: 36R/18L, 36L/18R.
+- Westfield Regional: 36R/18L, 36L/18R, 06/24.
+- Mountain Ridge: 36R/18L, 36L/18R.
+
+Choose the runway in the ATC panel and press R for clearance. When stopped at an airport, open **Airport services → Runways** and select a direction to reposition at the corresponding takeoff threshold. Connected taxiways, directional runway markings, threshold lights and approach indicators work for each strip. A runway emergency closes the specific affected runway; other strips can continue operating. AI traffic selects available runways, approaches, lands, taxis to the apron, then taxis back to its assigned departure runway. The player remains fully manual.
