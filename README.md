@@ -1,4 +1,4 @@
-# AirWorks V3.6
+# AirWorks V3.7
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -19,7 +19,7 @@ Click **SOS dispatch** next to the radar, or access it through Airport services.
 
 - Forced landing / remote medical evacuation: land close, hold E to stabilize, then hold E to board and land at any airport for handover.
 - Offshore distress: hover 36–118 ft above the raft and hold E to operate the winch; transport survivors to any airport.
-- Wildfire: use Ember 220 or Blaze H-4, make two low-level drops by pressing E, reload at any airport if needed, and land at any airport for the final report.
+- Wildfire: use Canadair CL-415 or Bell 412, make two low-level drops by pressing E, reload at any airport if needed, and land at any airport for the final report.
 - Runway engine fire: use the free Sentinel R-4 fire engine. Stop within 38 m of the wreck and hold E once to extinguish the fire and automatically attach the tow cable. Drive to the bright turquoise RECOVERY BAY with the wreck attached; stop inside the marked box and press E to unload, reopen the runway and finish the entire contract for one reward. No separate tow job or report is needed.
 - Urgent patient transfer: collect at the specified airport in a medical aircraft and fly to any airport for handover (take off before handing over at the pickup airport).
 - Missing survey aircraft: perform a low-altitude scan and relay the coordinates.
@@ -27,7 +27,7 @@ Click **SOS dispatch** next to the radar, or access it through Airport services.
 
 After completing SOS fieldwork, stop at **any airport** and hold E to hand over survivors or submit the report. The radar suggests the nearest available airport, but you can choose another. Refilling firefighting water is also allowed at any airport. Runway wrecks must still be towed to their local recovery bay, and ordinary passenger/cargo contracts retain their specified destinations. Existing saved SOS missions automatically use the flexible return rules.
 
-The fleet has twelve vehicles, including the free fire engine. Progress, incident states and current rescue stage are stored in browser-local saves; V1 progress migrates automatically.
+The fleet has fifteen vehicles, including the free fire engine. Progress, incident states and current rescue stage are stored in browser-local saves; V1 progress migrates automatically.
 
 Three.js is MIT licensed; the copyright header and license are retained.
 
@@ -54,8 +54,15 @@ New games start with an airport chooser: Northport, Seabreeze, Westfield or Moun
 
 ## Expanded AI traffic
 
-28 AI vehicles are assigned roles from shuffled decks containing every fleet vehicle, ensuring all twelve models appear with random assignments. Passenger, general aviation, cargo, medical, maritime rescue, search/relief, firefighting and airport ground recovery can all operate. Fixed-wing traffic uses the ten runways and reserved parking stands; helicopters fly separate arrivals and departures at H1, hold or divert when a pad is unavailable, and ground rescue vehicles patrol airport service lanes or travel to a runway incident. Specialist aircraft can make advisory passes near compatible SOS calls without claiming or completing a player's emergency. Radar distinguishes planes, helicopters and ground units; ATC shows nearby callsigns and roles. Existing SOS, Mayday and airport-spawn systems remain available.
+30 AI vehicles are assigned roles from shuffled decks containing every fleet vehicle, ensuring all fifteen models appear with random assignments. Passenger, general aviation, cargo, medical, maritime rescue, search/relief, firefighting and airport ground recovery can all operate. Fixed-wing traffic uses the ten runways and reserved parking stands; helicopters fly separate arrivals and departures at H1, hold or divert when a pad is unavailable, and ground rescue vehicles patrol airport service lanes or travel to a runway incident. Specialist aircraft can make advisory passes near compatible SOS calls without claiming or completing a player's emergency. Radar distinguishes planes, helicopters and ground units; ATC shows nearby callsigns and roles. Existing SOS, Mayday and airport-spawn systems remain available.
 
 ## Fire engine recovery navigation
 
 Every airport now has a physical, paved recovery bay south of H1, with illuminated corners, a large sign, painted unloading area and separate service lane. The fire engine switches to a local airport map near its target, displays the target distance and steering direction, and shows the towed wreck instead of a stale incident dot. Both truck and wreck must be inside the bay and stopped to finish. Older fire jobs already at the cable or report stage remain playable.
+
+
+## Day/night cycle and real-world aircraft
+
+The default clock begins at 09:00 and advances one game hour each real minute. The 24-minute cycle includes sunrise, sunset, stars, sun and moon, and reduced nighttime visibility. Use the clock dropdown to hold daylight, dawn, dusk or night, or resume the live cycle. The world clock and lighting selections are included in normal saves; pausing stops the clock. All airports have illuminated runway edges, threshold/approach markers, blue taxiway lights, helipad lights and terminal windows. The rescue bay remains illuminated. L or the Lights button cycles automatic, on, and off for the aircraft landing lights and fire truck headlights; position/navigation lights and AI lights remain visible. WebGL adds a forward-facing spotlight; the Canvas fallback renders the sky, illuminated markers and model silhouettes without dynamic spotlight illumination.
+
+The original fleet IDs and purchases are preserved. The models now depict stylized Cessna 182RG Skylane, ATR 42-600, Lockheed C-130 Hercules, Airbus H145, Boeing 737-800, Leonardo AW109, Beechcraft King Air 350, Airbus H225, Canadair CL-415, Bell 412, DHC-6 Twin Otter and the original fire engine. New purchasable aircraft: Cessna 172 Skyhawk (fixed gear), Airbus A320neo (passenger) and Boeing 747-8F (heavy cargo). Each model has its own approximate geometry and gameplay flight/capacity characteristics. These are deliberately compressed, unlicensed visual approximations and sandbox performance figures, not actual aircraft operating data or training procedures.

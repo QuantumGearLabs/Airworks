@@ -17,3 +17,10 @@
 .traffic-count{font-size:10px;font-weight:800;color:#8edccf;margin:7px 0 2px;letter-spacing:.2px}.ai-role{display:block;color:#a9c1cd;font-size:10px;font-weight:500;line-height:1.3}.traffic-line{align-items:flex-start}.legend{flex-wrap:wrap}.legend .heli-ai{background:#9aeac0}.legend .road-ai{background:#ff937d}
 
 .fire-job-steps{display:grid;gap:4px;margin:8px 0;font-size:11px}.fire-job-steps span{padding:5px 7px;border:1px solid #43606b;border-radius:4px;color:#a3b6c1}.fire-job-steps span.current{background:#234c52;color:#b4ffeb;border-color:#61d6bf;font-weight:800}.fire-job-steps span.done{color:#8ce3ae;border-color:#47886e;text-decoration:line-through}.ground-nav{background:#123e42;color:#aafdef;border:1px solid #54bca9;border-radius:5px;padding:7px;margin:7px 0;font-size:11px;line-height:1.35;font-weight:800}.target.bay-target{color:#b0fff0;background:#103d3ee8;border:1px solid #62f1d5;padding:6px 9px;border-radius:5px;text-shadow:none}.target.bay-target span{border-color:#73ffe0;margin-bottom:4px}
+
+/* V3.7 time and lighting controls stay available in the compact HUD. */
+.time-control{display:grid;gap:2px;min-width:104px;color:#c6e0fa;line-height:1.15;font-variant-numeric:tabular-nums}
+.time-control b{font-size:12px;white-space:nowrap}.time-control select{background:#152e43;color:#e0f1ff;border:1px solid #526b80;border-radius:5px;padding:3px 5px;font:inherit;font-size:11px;max-width:125px}
+#lampMode{width:100%;margin-top:6px;font-size:11px}.aircraft-specs{color:#a6dcec!important;font-size:12px}
+@media(max-width:760px){.time-control{min-width:66px;gap:1px}.time-control b{font-size:10px}.time-control select{max-width:82px;font-size:9px;padding:2px}.header-right{gap:4px}.header-right button{padding:6px 8px}.brand{gap:6px}.brand strong{font-size:15px}.logo{width:25px;height:25px;font-size:17px}}
+@media(max-width:375px){.brand .logo{display:none}.header-right #cash{font-size:12px}}
