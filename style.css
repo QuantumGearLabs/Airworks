@@ -26,3 +26,6 @@
 @media(max-width:375px){.brand .logo{display:none}.header-right #cash{font-size:12px}}
 
 #doorButton{width:100%;margin-top:5px;font-size:11px}#atcOps{margin-bottom:6px;background:#142c39;color:#b9f1d9;border-left:3px solid #66dca7;line-height:1.45;white-space:normal}#atcOps[hidden],#doorButton[hidden]{display:none}
+
+.queue-cancel{width:100%;margin:5px 0 2px;font-size:11px;color:#f5c98c;border-color:#b98f5c80;background:#342b21}
+.queue-cancel[hidden]{display:none}

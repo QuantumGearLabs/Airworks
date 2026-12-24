@@ -1,4 +1,4 @@
-# AirWorks V3.9
+# AirWorks V4.0
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -79,9 +79,18 @@ F toggles the simulated low-speed nose/landing configuration; G controls the gea
 Each airport has four numbered terminal gates (A1–A4) and four remote stands (S1–S4), for 32 stands total. A moving airbridge connects at a terminal gate when a parked jet opens its door. Gate lights show occupancy or your assigned stand. B opens/closes the aircraft door while stopped on a free stand; the door must be closed before taxiing. New scheduled fixed-wing passenger and cargo contracts require opening the door and pressing E to load at the origin, then parking at a destination stand and opening the door and pressing E to unload. Existing saved contracts and SOS handovers keep their original workflow.
 
 1. At your gate, press R to request a taxi route. Follow the waypoints on the local airport radar at low throttle, using arrows or A/D to steer and Space to brake. Select another runway/direction in Airport services → Runways if necessary.
-2. Stop at the hold point and press R again. A busy or closed runway returns HOLD SHORT; wait and request again. Clearance reserves the runway and direction so AI cannot enter it.
+2. Stop at the hold point. Tower automatically queues your aircraft and grants takeoff clearance when it is your turn. A busy or closed runway returns HOLD SHORT with a queue position; no further R presses are needed. Clearance reserves that runway and direction so AI cannot enter it.
 3. Taxi onto the runway threshold and align. Set takeoff configuration with F and advance throttle with W. The roll display counts actual runway distance. Props must use 76%, jets 81%, and Concorde 85% of the strip before rotating. This leaves a short safety margin before the far end. Pull up manually when ROTATE appears; speed is still required. There is no automatic takeoff.
 4. In flight, select the desired destination runway and press R when near that airport. ATC gives approach guidance, flight traffic warnings, hold/go-around instructions or an alternate suggestion. Mayday retains priority when the runway is physically clear.
 5. Land manually, brake, request an assigned gate with R, and taxi to it. Landing on an uncleared runway costs $100 in game currency (an emergency is not prevented from landing). ATC does not steer, brake or land aircraft for you.
 
 AI also taxis to departure thresholds, rolls along most of the runway, and occupies and releases parking stands. Airborne aircraft can collide with the player or each other; colliding aircraft visibly fall and emit smoke, and impact sites become rescue incidents (or close the affected runway). AI aircraft are replaced after recovery delay; player recovery is available after impact. These are fictional simulation mechanics, not real-world aviation procedures.
+
+
+## Automatic runway queues (V4.0)
+
+- A single R request at a gate assigns a taxi route; reaching the hold point automatically enters the departure queue. If the runway is clear, clearance is immediate.
+- In flight, request landing once with R. Tower queues arrivals when necessary and issues clearance automatically when the runway becomes available. Fly a manual holding pattern until cleared.
+- The ATC panel shows queue position, number of waiting aircraft ahead, and whether the runway is busy or closed. The runway selector shows the pending request count per strip. Repeated R presses retain your existing place.
+- AI departure and arrival requests share a FIFO queue on each runway. Mayday arrivals move to the front, but must still wait for physical runway traffic to clear. A closed runway remains unavailable until recovered.
+- Cancel a waiting request with the ATC button or choose a different runway. A pending player request is saved, but AI traffic is regenerated when loading a save. Helicopter and ground-control procedures remain separate. ATC does not fly the plane, auto-brake, steer, or initiate takeoff/landing.
