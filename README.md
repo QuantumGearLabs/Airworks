@@ -1,4 +1,4 @@
-# AirWorks V3.8
+# AirWorks V3.9
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -11,7 +11,7 @@ Original 3D aviation sandbox. Serve the repository root as a static site (GitHub
 - **R** request ATC clearance or declare Mayday during an onboard emergency. **J** (hold) performs the current emergency checklist or final report. **X** emergency beacon (fire engine: audible siren).
 - **H** or **Autopilot** button: cruise straight ahead at the current heading, altitude and forward speed. Available on planes and helicopters in established flight (at least 100 ft AGL). It never follows a route, turns toward a destination, takes off, lands or avoids collisions. Press H again or use a flight control to disengage immediately. Autopilot disengages on ground contact, low fuel/unsafe speed, the map boundary and loading a save.
 - **P/Esc** pause. Helicopter throttle 46–54% holds altitude; ↑ moves forward, ↓ backwards.
-- Takeoff: extend flaps, build speed to the displayed rotation speed, gently pull up, then retract gear and flaps. Landing: extend gear/flaps, match approach speed, align with runway and descend gently. The HUD shows glide path, alignment and approach speed. Ground effect and forgiving touchdown tolerances help with manual landings.
+- Takeoff: start at a gate, request taxi clearance, taxi to the hold point, request takeoff clearance, line up at the threshold, use most of the runway and then rotate. Extend flaps before the roll and retract gear and flaps after climbing. Landing: extend gear/flaps, match approach speed, align with runway and descend gently. The HUD shows glide path, alignment and approach speed. Ground effect and forgiving touchdown tolerances help with manual landings.
 
 ## SOS dispatch
 
@@ -40,7 +40,7 @@ Ten independently operable strips across the existing four airports:
 - Westfield Regional: 36R/18L, 36L/18R, 06/24.
 - Mountain Ridge: 36R/18L, 36L/18R.
 
-Choose the runway in the ATC panel and press R for clearance. When stopped at an airport, open **Airport services → Runways** and select a direction to reposition at the corresponding takeoff threshold. Connected taxiways, directional runway markings, threshold lights and approach indicators work for each strip. A runway emergency closes the specific affected runway; other strips can continue operating. AI traffic selects available runways, approaches, lands, taxis to the apron, then taxis back to its assigned departure runway. The player remains fully manual.
+Choose the runway in the ATC panel and press R for clearance. When stopped at an airport, open **Airport services → Runways** and select a direction to assign a taxi route to the corresponding hold point. This does not teleport the aircraft. Connected taxiways, directional runway markings, threshold lights and approach indicators work for each strip. A runway emergency closes the specific affected runway; other strips can continue operating. AI traffic selects available runways, approaches, lands, taxis to the apron, then taxis back to its assigned departure runway. The player remains fully manual.
 
 ## In-flight emergencies and aircraft-aware ATC
 
@@ -50,7 +50,7 @@ ATC distinguishes fixed-wing aircraft, helicopters and ground vehicles. Helicopt
 
 ## Airport spawning
 
-New games start with an airport chooser: Northport, Seabreeze, Westfield or Mountain Ridge. An existing saved flight resumes directly without moving the aircraft. The **Spawn / Recovery** button opens the airport chooser at any time; moving or recovering keeps the current aircraft, owned fleet, money and world incidents, but cancels active contracts and onboard faults (as the original recovery feature did). Planes spawn at a clear runway threshold when available, otherwise a parking apron; helicopters use H1 (or the apron when occupied); rescue trucks spawn on the service apron. Restarting through Maintenance requires confirmation and also opens the chooser.
+New games start with an airport chooser: Northport, Seabreeze, Westfield or Mountain Ridge. An existing saved flight resumes directly without moving the aircraft. The **Spawn / Recovery** button opens the airport chooser at any time; moving or recovering keeps the current aircraft, owned fleet, money and world incidents, but cancels active contracts and onboard faults (as the original recovery feature did). Planes spawn at a free gate or remote stand when available, otherwise a parking apron; helicopters use H1 (or the apron when occupied); rescue trucks spawn on the service apron. Restarting through Maintenance requires confirmation and also opens the chooser.
 
 ## Expanded AI traffic
 
@@ -72,3 +72,16 @@ The original fleet IDs and purchases are preserved. The models now depict styliz
 The Aérospatiale–BAC Concorde costs $25,000, the most expensive vehicle in AirWorks. Its capped game speed is 600 m/s (2,160 km/h; approximately 1,166 kt), faster than every other vehicle. It has 100 passenger seats, premium passenger role, four engines, delta wings and an animated droop nose. It burns more fuel and requires more room to turn and slow down than standard jets. Two Concordes also appear in the randomized 32-vehicle AI fleet.
 
 F toggles the simulated low-speed nose/landing configuration; G controls the gear. Clean configuration permits supersonic speed. Space is a manually controlled in-flight speed brake on Concorde and a stronger wheel brake on the ground. These controls, the approximate Mach readout (speed divided by 343 m/s), specifications, price and model geometry are intentionally game-balanced, not actual Concorde operating procedures or engineering data. Use the normal runway and landing guides. Existing saves and purchases remain compatible.
+
+
+## Operational ATC and terminals (V3.9)
+
+Each airport has four numbered terminal gates (A1–A4) and four remote stands (S1–S4), for 32 stands total. A moving airbridge connects at a terminal gate when a parked jet opens its door. Gate lights show occupancy or your assigned stand. B opens/closes the aircraft door while stopped on a free stand; the door must be closed before taxiing. New scheduled fixed-wing passenger and cargo contracts require opening the door and pressing E to load at the origin, then parking at a destination stand and opening the door and pressing E to unload. Existing saved contracts and SOS handovers keep their original workflow.
+
+1. At your gate, press R to request a taxi route. Follow the waypoints on the local airport radar at low throttle, using arrows or A/D to steer and Space to brake. Select another runway/direction in Airport services → Runways if necessary.
+2. Stop at the hold point and press R again. A busy or closed runway returns HOLD SHORT; wait and request again. Clearance reserves the runway and direction so AI cannot enter it.
+3. Taxi onto the runway threshold and align. Set takeoff configuration with F and advance throttle with W. The roll display counts actual runway distance. Props must use 76%, jets 81%, and Concorde 85% of the strip before rotating. This leaves a short safety margin before the far end. Pull up manually when ROTATE appears; speed is still required. There is no automatic takeoff.
+4. In flight, select the desired destination runway and press R when near that airport. ATC gives approach guidance, flight traffic warnings, hold/go-around instructions or an alternate suggestion. Mayday retains priority when the runway is physically clear.
+5. Land manually, brake, request an assigned gate with R, and taxi to it. Landing on an uncleared runway costs $100 in game currency (an emergency is not prevented from landing). ATC does not steer, brake or land aircraft for you.
+
+AI also taxis to departure thresholds, rolls along most of the runway, and occupies and releases parking stands. Airborne aircraft can collide with the player or each other; colliding aircraft visibly fall and emit smoke, and impact sites become rescue incidents (or close the affected runway). AI aircraft are replaced after recovery delay; player recovery is available after impact. These are fictional simulation mechanics, not real-world aviation procedures.

@@ -24,3 +24,5 @@
 #lampMode{width:100%;margin-top:6px;font-size:11px}.aircraft-specs{color:#a6dcec!important;font-size:12px}
 @media(max-width:760px){.time-control{min-width:66px;gap:1px}.time-control b{font-size:10px}.time-control select{max-width:82px;font-size:9px;padding:2px}.header-right{gap:4px}.header-right button{padding:6px 8px}.brand{gap:6px}.brand strong{font-size:15px}.logo{width:25px;height:25px;font-size:17px}}
 @media(max-width:375px){.brand .logo{display:none}.header-right #cash{font-size:12px}}
+
+#doorButton{width:100%;margin-top:5px;font-size:11px}#atcOps{margin-bottom:6px;background:#142c39;color:#b9f1d9;border-left:3px solid #66dca7;line-height:1.45;white-space:normal}#atcOps[hidden],#doorButton[hidden]{display:none}
