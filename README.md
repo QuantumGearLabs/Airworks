@@ -1,4 +1,4 @@
-# AirWorks V3.7
+# AirWorks V3.8
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -27,7 +27,7 @@ Click **SOS dispatch** next to the radar, or access it through Airport services.
 
 After completing SOS fieldwork, stop at **any airport** and hold E to hand over survivors or submit the report. The radar suggests the nearest available airport, but you can choose another. Refilling firefighting water is also allowed at any airport. Runway wrecks must still be towed to their local recovery bay, and ordinary passenger/cargo contracts retain their specified destinations. Existing saved SOS missions automatically use the flexible return rules.
 
-The fleet has fifteen vehicles, including the free fire engine. Progress, incident states and current rescue stage are stored in browser-local saves; V1 progress migrates automatically.
+The fleet has sixteen vehicles, including the free fire engine. Progress, incident states and current rescue stage are stored in browser-local saves; V1 progress migrates automatically.
 
 Three.js is MIT licensed; the copyright header and license are retained.
 
@@ -54,7 +54,7 @@ New games start with an airport chooser: Northport, Seabreeze, Westfield or Moun
 
 ## Expanded AI traffic
 
-30 AI vehicles are assigned roles from shuffled decks containing every fleet vehicle, ensuring all fifteen models appear with random assignments. Passenger, general aviation, cargo, medical, maritime rescue, search/relief, firefighting and airport ground recovery can all operate. Fixed-wing traffic uses the ten runways and reserved parking stands; helicopters fly separate arrivals and departures at H1, hold or divert when a pad is unavailable, and ground rescue vehicles patrol airport service lanes or travel to a runway incident. Specialist aircraft can make advisory passes near compatible SOS calls without claiming or completing a player's emergency. Radar distinguishes planes, helicopters and ground units; ATC shows nearby callsigns and roles. Existing SOS, Mayday and airport-spawn systems remain available.
+32 AI vehicles are assigned roles from shuffled decks containing every fleet vehicle, ensuring all sixteen models appear with random assignments. Passenger, general aviation, cargo, medical, maritime rescue, search/relief, firefighting and airport ground recovery can all operate. Fixed-wing traffic uses the ten runways and reserved parking stands; helicopters fly separate arrivals and departures at H1, hold or divert when a pad is unavailable, and ground rescue vehicles patrol airport service lanes or travel to a runway incident. Specialist aircraft can make advisory passes near compatible SOS calls without claiming or completing a player's emergency. Radar distinguishes planes, helicopters and ground units; ATC shows nearby callsigns and roles. Existing SOS, Mayday and airport-spawn systems remain available.
 
 ## Fire engine recovery navigation
 
@@ -66,3 +66,9 @@ Every airport now has a physical, paved recovery bay south of H1, with illuminat
 The default clock begins at 09:00 and advances one game hour each real minute. The 24-minute cycle includes sunrise, sunset, stars, sun and moon, and reduced nighttime visibility. Use the clock dropdown to hold daylight, dawn, dusk or night, or resume the live cycle. The world clock and lighting selections are included in normal saves; pausing stops the clock. All airports have illuminated runway edges, threshold/approach markers, blue taxiway lights, helipad lights and terminal windows. The rescue bay remains illuminated. L or the Lights button cycles automatic, on, and off for the aircraft landing lights and fire truck headlights; position/navigation lights and AI lights remain visible. WebGL adds a forward-facing spotlight; the Canvas fallback renders the sky, illuminated markers and model silhouettes without dynamic spotlight illumination.
 
 The original fleet IDs and purchases are preserved. The models now depict stylized Cessna 182RG Skylane, ATR 42-600, Lockheed C-130 Hercules, Airbus H145, Boeing 737-800, Leonardo AW109, Beechcraft King Air 350, Airbus H225, Canadair CL-415, Bell 412, DHC-6 Twin Otter and the original fire engine. New purchasable aircraft: Cessna 172 Skyhawk (fixed gear), Airbus A320neo (passenger) and Boeing 747-8F (heavy cargo). Each model has its own approximate geometry and gameplay flight/capacity characteristics. These are deliberately compressed, unlicensed visual approximations and sandbox performance figures, not actual aircraft operating data or training procedures.
+
+## Concorde (V3.8)
+
+The Aérospatiale–BAC Concorde costs $25,000, the most expensive vehicle in AirWorks. Its capped game speed is 600 m/s (2,160 km/h; approximately 1,166 kt), faster than every other vehicle. It has 100 passenger seats, premium passenger role, four engines, delta wings and an animated droop nose. It burns more fuel and requires more room to turn and slow down than standard jets. Two Concordes also appear in the randomized 32-vehicle AI fleet.
+
+F toggles the simulated low-speed nose/landing configuration; G controls the gear. Clean configuration permits supersonic speed. Space is a manually controlled in-flight speed brake on Concorde and a stronger wheel brake on the ground. These controls, the approximate Mach readout (speed divided by 343 m/s), specifications, price and model geometry are intentionally game-balanced, not actual Concorde operating procedures or engineering data. Use the normal runway and landing guides. Existing saves and purchases remain compatible.
