@@ -1,4 +1,4 @@
-# AirWorks V4.3
+# AirWorks V4.4
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -137,3 +137,19 @@ Military dispatch at Falcon now includes:
 - **Naval aviation qualification:** two offshore stationary carrier decks (CV-01 Vanguard and CV-02 Horizon). Fly a fighter or military helicopter, use R near the carrier, land and stop. E logs the landing. For fighters, R while stopped on deck positions the aircraft for a simplified launch run; manually accelerate and rotate. Return to Falcon for payment.
 
 The fleet now has 23 vehicles and 46 randomized AI traffic roles, including two tanker racetracks. Active contracts, fuel and progress are saved; after reload the fuel connection must be established again. Carriers are static arcade decks rather than full naval simulations. All specifications, radio codes, weapons effects and mission mechanics are stylized fictional game abstractions.
+
+## Airport expansion & waiting activities (V4.4)
+
+Every airport now has six independently selectable runways: Northport International (NPT), Seabreeze Coastal (SBR), Westfield Regional (WFR), Mountain Ridge (MTN), Falcon Air Base (FAL) and Oceanic International (OCE). That is **36 runways**, up from 14, with the original runway IDs preserved for saves. Each site has new runway lights, threshold markings, signed holding points, a shared taxiway spine and individual runway status in the ATC picker. Local radar automatically fits the expanded airport and labels both ends of each strip; regional roads route around airport footprints. The longer new strips offer more space for heavy jets.
+
+When waiting for departure or landing clearance, the ATC panel shows **While waiting**. All activities are optional, the simulation and runway queues stay live, and completion is never required to depart or land.
+
+- **Radio readback:** select the currently assigned runway shown in ATC; then confirm the type of clearance requested. Incorrect answers can be retried.
+- **Departure checks:** stop at a hold point and run three timed aircraft-system checks (instruments, flight controls, fuel/lights). Movement cancels the current check so the player can attend to taxiing. 
+- **Arrival holding practice:** maintain the displayed holding speed and altitude manually for eight seconds; progress falls when outside the target range. The game does not turn, accelerate or land the aircraft for you.
+- **Clear alternate:** when another strip is available, optionally request it. In flight, ATC issues fresh approach guidance. On the ground, manually taxi to the new hold point; there is no teleportation or automatic steering.
+- Completed optional checks are counted in saved progress and shown in Airport services → Services. Pending checks survive reload; when clearance is issued the panel closes immediately.
+
+The enlarged runway surfaces use instanced rendering. Holding circuits consider neighboring strips, alternative positions and map boundaries; the manual flight controls remain unchanged. The existing 46 AI vehicles use all six airports and their expanded runway queues.
+
+Regression checks exercised all 36 runway surfaces and taxi paths, 1,224 aircraft/runway/direction holding circuits, new-runway takeoffs and landings, ground and aerial alternate requests, timed inspections, save/reload, automatic runway clearance, and the prior military, rescue, refuelling and international missions. These remain fictional simulator mechanics.
