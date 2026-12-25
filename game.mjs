@@ -83,7 +83,7 @@ let sirenOn=false,sirenCtx=null,sirenOsc=null,sirenGain=null;
 let p=start(), paused=false, menu='',tab='jobs', cameraMode=0, toastTime=8, clock=0, uiTimer=0, autosave=0, lastRadio=0, lastStatus='', activeMesh, weatherTime=0;
 let hasSavedFlight=false;const SAVE='airworks.v1.save';try{const old=JSON.parse(localStorage.getItem(SAVE));if(old&&old.version===1&&old.p&&Number.isFinite(old.p.x)&&fleet.some(f=>f.id===old.p.aircraft)){hasSavedFlight=true;p={...start(),...old.p};cameraMode=old.cameraMode||0;
  if(!Array.isArray(old.p.incidents)){p.incidents=initialIncidents();if(old.p.incident){p.incidents[0]={...p.incidents[0],x:old.p.incident.x,z:old.p.incident.z};}if(p.mission?.kind==='rescue'){p.mission.incidentId=p.incidents[0].id;p.mission.rescueKind='forced';p.mission.phase=p.mission.phase==='deliver'?'deliver':'stabilize';p.mission.progress=0;}}
- p.owned=[...new Set([...(p.owned||['skylark']),'tender'])];p.rescueHold=false;p.atc=false;p.clearanceRunway=null;p.clearanceUntil=0;p.clearancePad=null;p.autopilot=null;p.takeoffRoll=null;p.approachJoin=null;if(p.refuel)p.refuel.phase='rendezvous';if(p.mission?.militaryType==='tanker')p.mission.connected=false;if(!p.runwayRequest||p.holdPlan?.layout!==44)p.holdPlan=null;p.atcStage=p.ground&&p.runwayRequest?.kind==='departure'?'taxi':p.ground?'idle':'airborne';p.taxiPath=[];p.taxiIndex=0;delete p.incident;
+ p.owned=[...new Set([...(p.owned||['skylark']),'tender'])];p.rescueHold=false;p.atc=false;p.clearanceRunway=null;p.clearanceUntil=0;p.clearancePad=null;p.autopilot=null;p.takeoffRoll=null;p.approachJoin=null;if(p.refuel){p.refuel.phase='rendezvous';p.refuel.armed=false;p.refuel.drift=0;}if(p.mission?.militaryType==='tanker'){p.mission.connected=false;p.mission.armed=false;p.mission.drift=0;}if(!p.runwayRequest||p.holdPlan?.layout!==44)p.holdPlan=null;p.atcStage=p.ground&&p.runwayRequest?.kind==='departure'?'taxi':p.ground?'idle':'airborne';p.taxiPath=[];p.taxiIndex=0;delete p.incident;
  }}catch{}
 let firstSpawnPending=!hasSavedFlight;
 function groundHeight(s=spec(p.aircraft)){return (s.road?1.3:s.heli?1.5:1.95)*s.scale;}
@@ -981,6 +981,7 @@ function atcTrafficConflict(){
  let best=null;
  for(const q of traffic){if(q.sp.road||q.y<20||['crashing','wrecked'].includes(q.phase))continue;
   const dx=q.x-p.x,dz=q.z-p.z,dy=q.y-p.y,vx=Math.sin(q.hdg)*q.speed-f.x,vz=-Math.cos(q.hdg)*q.speed-f.z,t=clamp(-(dx*vx+dz*vz)/Math.max(1,vx*vx+vz*vz),0,7),d=Math.hypot(dx+vx*t,dz+vz*t);
+  if(q===activeTanker()&&d>65&&Math.hypot(dx,dz)>65&&Math.abs(wrap(p.hdg-q.hdg))<.8)continue;
   if(d<260&&Math.abs(dy)<90&&Math.hypot(dx,dz)<1800&&(!best||d<best.d))best={q,d,t,dy};
  }
  return best;
@@ -1011,7 +1012,7 @@ function animateFalling(q,dt){
  q.y=groundHeight(q.sp);q.g.position.y=q.y;q.g.visible=false;scene.remove(c.smoke);newCrashSite(q.x,q.z,q.sp.id);q.crashData=null;q.phase='wrecked';q.wait=35;q.speed=0;q.t=0;
 }
 function resetCrashedAI(q){
- if(q.sp.refuelTanker){q.phase='refuelling';q.orbitDistance=(q.orbitDistance||0)+800;q.g.visible=true;tankerOrbit(q,0);return;}
+ if(q.sp.refuelTanker){q.phase='refuelling';q.fuelMode=null;q.orbitDistance=(q.orbitDistance||0)+800;q.g.visible=true;tankerOrbit(q,0);return;}
  const idx=(q.from+1+q.i%(airports.length-1))%airports.length,a=airports[idx],to=nextAIAirport(idx,q.i,q.legs,q.sp),b=airports[to];q.from=idx;q.to=to;q.depId=a.runways[0].id;q.arrId=b.runways[0].id;q.phase=q.sp.heli?'helicruise':'cruise';q.t=.10;q.y=550+q.i*25;q.x=a.x;q.z=a.z;q.speed=q.sp.max*.6;q.g.visible=true;q.parkAirport=null;q.parkSlot=null;q.padAirport=null;q.work=null;q.routeStart=null;q.g.position.set(q.x,q.y,q.z);
 }
 function airborneVehicle(q){return !q.sp.road&&q.y>groundHeight(q.sp)+8&&!['crashing','wrecked'].includes(q.phase);}
@@ -1406,8 +1407,8 @@ const militaryContracts={
  intercept:{title:'Hostile aircraft interception',reward:4700,need:'Fighter jet',hint:'Locate the moving hostile aircraft, verify its game radio code (hold E), and escort it out of the sector.'},
  drone:{title:'Drone interception & target range',reward:5400,need:'Fighter jet',hint:'Intercept fictional hostile unmanned targets. Verify the target code with E, then use Q to fire an arcade pulse; V releases flares during warnings.'},
  escort:{title:'International military escort',reward:3900,need:'Fighter jet',hint:'Rendezvous with a moving friendly transport, keep formation and escort it toward Oceanic International.'},
- refuel:{title:'Air-to-air refuelling qualification',reward:2800,need:'Military fixed-wing receiver',hint:'Depart Falcon, call tanker (U), manually match its position and speed, connect (T) and receive at least 25% fuel.'},
- tanker:{title:'Aerial tanker support',reward:3800,need:'KC-46 Pegasus',hint:'An AI receiver joins your aircraft. Maintain steady heading, level flight and speed; connect with T and transfer fuel.'},
+ refuel:{title:'Air-to-air refuelling qualification',reward:2800,need:'Military fixed-wing receiver',hint:'Depart Falcon, call tanker (U), fly steadily, arm the connection (T) while it joins you and receive at least 25% fuel.'},
+ tanker:{title:'Aerial tanker support',reward:3800,need:'KC-46 Pegasus',hint:'An AI receiver joins your aircraft. Maintain steady flight, arm the connection with T and transfer fuel.'},
  naval:{title:'Naval aviation deck qualification',reward:3600,need:'Fighter or military helicopter',hint:'Fly to an offshore carrier, request deck clearance (R) within 3.2 km, land and stop, then report with E.'},
  training:{title:'Flight training circuit',reward:1600,need:'T-6 or fighter jet',hint:'Fly through four altitude-marked navigation rings, then return to Falcon.'},
  patrol:{title:'Airspace patrol',reward:2200,need:'Military aircraft',hint:'Visit three patrol sectors. Press E at each sector to submit a report.'},
@@ -1444,7 +1445,7 @@ function beginMilitaryJob(type,destId=null){
 }
 function militaryTarget(){
  const m=p.mission;if(m?.kind!=='military'||m.militaryType==='airlift')return null;
- if(m.phase==='return'||m.phase==='failed')return militaryBase;if(m.phase==='deck'){const c=carriers.find(c=>c.id===m.carrierId);return {...c,kind:'carrier',altitude:0};}if(m.phase==='refuel')return refuelTarget()||nearestTanker()||militaryBase;if(m.contact&&['intercept','escort','engage','support'].includes(m.phase)){const c=m.contact,back=m.phase==='support'?-60:150;return {x:c.x-Math.sin(c.hdg)*back,z:c.z+Math.cos(c.hdg)*back,altitude:c.y-groundHeight(),kind:'military-contact',id:m.militaryType==='escort'?'FRIENDLY TRANSPORT':m.militaryType==='tanker'?'AI RECEIVER':'HOSTILE CONTACT'};}
+ if(m.phase==='return'||m.phase==='failed')return militaryBase;if(m.phase==='deck'){const c=carriers.find(c=>c.id===m.carrierId);return {...c,kind:'carrier',altitude:0};}if(m.phase==='refuel')return refuelTarget();if(m.phase==='support'){const t=servicePosition(p,800,0);return {...t,altitude:t.y-groundHeight(),kind:'military-contact',id:'MAINTAIN COURSE'};}if(m.contact&&['intercept','escort','engage','support'].includes(m.phase)){const c=m.contact,back=m.phase==='support'?-60:150;return {x:c.x-Math.sin(c.hdg)*back,z:c.z+Math.cos(c.hdg)*back,altitude:c.y-groundHeight(),kind:'military-contact',id:m.militaryType==='escort'?'FRIENDLY TRANSPORT':m.militaryType==='tanker'?'AI RECEIVER':'HOSTILE CONTACT'};}
  return m.phase==='route'?m.checkpoints?.[m.checkpoint]||null:militaryBase;
 }
 function militaryStatus(){
@@ -1582,7 +1583,7 @@ function tickRescue(dt){const m=p.mission;if(!m||m.kind!=='rescue'||p.crashed)re
 }
 function interact(){
  if(p.crashed){if(!p.airCrash)showRecovery();return;}let m=p.mission,a=airportOnGround();
- if(m?.kind==='military'&&m.militaryType!=='airlift'){const status=militaryStatus();if(status?.ready&&!status.duration){advanceMilitary();return;}if(a&&m.phase==='route'){openServices();return;}toast(status?.text||'Follow the military waypoint.');return;}
+ if(m?.kind==='military'&&m.militaryType!=='airlift'){if(m.phase==='refuel'&&!p.ground){if(!p.refuel)requestRefuel();else connectRefuel();return;}if(m.phase==='support'&&!p.ground){connectRefuel();return;}const status=militaryStatus();if(status?.ready&&!status.duration){advanceMilitary();return;}if(a&&m.phase==='route'){openServices();return;}toast(status?.text||'Follow the military waypoint.');return;}
  if(m?.kind==='rescue'){const status=phaseStatus();if(status?.ready&&!status.duration){if(m.cooldown>0){toast('Prepare the next pass — '+Math.ceil(m.cooldown)+' seconds.');return;}advanceRescue();return;}if(status?.ready&&status.duration){toast('Hold E or hold the action button to continue the rescue.');return;}if(a&&!flexibleRescuePhase(m)&&m.rescueKind!=='runway'){openServices();return;}toast(status?.text||'Follow the SOS marker.');return;}
  if(m?.gateService&&m.phase==='board'){
   if(!a||a.id!==m.origin||!playerGate(a)||!p.doorOpen){toast('Board at an origin gate: stop, open door with B, then press E.');return;}
@@ -1719,7 +1720,7 @@ const map=$('radar').getContext('2d'),att=$('attitude').getContext('2d');functio
  const d=dist(p,t),bearing=Math.atan2(t.x-p.x,-(t.z-p.z)),angle=wrap(bearing-p.hdg)/rad;
  return {target:t,d,bearing:(Math.round(bearing/rad)+360)%360,turn:d<10?'AT TARGET':Math.abs(angle)<15?'STRAIGHT AHEAD':Math.abs(angle)>150?'BEHIND YOU':angle>0?'TURN RIGHT':'TURN LEFT',towing:['towdrive','towrelease'].includes(m.phase)};
 }
-function drawRadar(){let w=310,h=244,nav=groundRescueNav(),hold=activeHoldPlan(),join=activeApproachJoin(),bounds=holdingRadarBounds(hold,join,w,h),local=!!(nav&&nav.d<2600||playerFixed()&&p.ground),aLocal=nearestAirport(),field=aLocal.fieldBounds,scale=bounds?bounds.scale:local?nav?clamp(185/(nav.d+350),.055,.19):Math.min((w-32)/(field.maxX-field.minX+160),(h-32)/(field.maxZ-field.minZ+160)):.0117,cx=bounds?bounds.cx:local?nav?(p.x+nav.target.x)/2:(field.maxX+field.minX)/2:0,cz=bounds?bounds.cz:local?nav?(p.z+nav.target.z)/2:(field.maxZ+field.minZ)/2:0,px=x=>w/2+(x-cx)*scale,pz=z=>h/2+(z-cz)*scale;$('radarTitle').textContent=hold?'HOLDING PATTERN':join?'FINAL APPROACH MAP':local?(nav?'LOCAL RESCUE MAP':'AIRPORT TAXI MAP'):'REGIONAL RADAR';map.clearRect(0,0,w,h);map.fillStyle='#12323b';map.fillRect(0,0,w,h);map.fillStyle='#284a41';map.fillRect(0,0,px(5650),h);map.fillStyle='#567b60';map.fillRect(px(island.x-island.w/2),pz(island.z-island.d/2),island.w*scale,island.d*scale);for(const c of carriers){map.fillStyle='#c1cbd3';map.fillRect(px(c.x)-3,pz(c.z)-6,6,12);map.font='bold 10px system-ui';map.fillText(c.id,px(c.x)+5,pz(c.z));}map.strokeStyle='#6a928522';const step=local?200:bounds?1000:2000;for(let x=-10000;x<10000;x+=step){map.beginPath();map.moveTo(px(x),0);map.lineTo(px(x),h);map.stroke();}for(let z=-10000;z<10000;z+=step){map.beginPath();map.moveTo(0,pz(z));map.lineTo(w,pz(z));map.stroke();}
+function drawRadar(){let w=310,h=244,nav=groundRescueNav(),hold=activeHoldPlan(),join=activeApproachJoin(),fuelBounds=refuelRadarBounds(w,h),bounds=holdingRadarBounds(hold,join,w,h)||fuelBounds,local=!!(nav&&nav.d<2600||playerFixed()&&p.ground),aLocal=nearestAirport(),field=aLocal.fieldBounds,scale=bounds?bounds.scale:local?nav?clamp(185/(nav.d+350),.055,.19):Math.min((w-32)/(field.maxX-field.minX+160),(h-32)/(field.maxZ-field.minZ+160)):.0117,cx=bounds?bounds.cx:local?nav?(p.x+nav.target.x)/2:(field.maxX+field.minX)/2:0,cz=bounds?bounds.cz:local?nav?(p.z+nav.target.z)/2:(field.maxZ+field.minZ)/2:0,px=x=>w/2+(x-cx)*scale,pz=z=>h/2+(z-cz)*scale;$('radarTitle').textContent=hold?'HOLDING PATTERN':join?'FINAL APPROACH MAP':fuelBounds?'REFUELLING FORMATION':local?(nav?'LOCAL RESCUE MAP':'AIRPORT TAXI MAP'):'REGIONAL RADAR';map.clearRect(0,0,w,h);map.fillStyle='#12323b';map.fillRect(0,0,w,h);map.fillStyle='#284a41';map.fillRect(0,0,px(5650),h);map.fillStyle='#567b60';map.fillRect(px(island.x-island.w/2),pz(island.z-island.d/2),island.w*scale,island.d*scale);for(const c of carriers){map.fillStyle='#c1cbd3';map.fillRect(px(c.x)-3,pz(c.z)-6,6,12);map.font='bold 10px system-ui';map.fillText(c.id,px(c.x)+5,pz(c.z));}map.strokeStyle='#6a928522';const step=local?200:fuelBounds&&scale>.075?250:bounds?1000:2000;for(let x=-10000;x<10000;x+=step){map.beginPath();map.moveTo(px(x),0);map.lineTo(px(x),h);map.stroke();}for(let z=-10000;z<10000;z+=step){map.beginPath();map.moveTo(0,pz(z));map.lineTo(w,pz(z));map.stroke();}
  if(local){map.fillStyle='#6d7978';for(const b of buildingBoxes){map.fillRect(px(b.x-b.w/2),pz(b.z-b.d/2),Math.max(1,b.w*scale),Math.max(1,b.d*scale));}for(const a of airports){for(const r of a.runways){for(const path of [r.taxiIn,r.taxiOut]){map.strokeStyle='#91a9a4';map.lineWidth=1.5;map.beginPath();path.forEach((point,i)=>i?map.lineTo(px(point.x),pz(point.z)):map.moveTo(px(point.x),pz(point.z)));map.stroke();}}}}
  if(local&&playerFixed()){for(const a of airports)for(const g of a.gates){map.fillStyle=p.assignedGate===g.id?'#5be9ef':'#a9b6bb';map.fillRect(px(g.x)-3,pz(g.z)-3,6,6);map.font='9px system-ui';map.fillText(g.id.split('-')[1],px(g.x)+5,pz(g.z)+3);}if(p.taxiPath?.length){map.strokeStyle='#ffd05b';map.lineWidth=2.5;map.beginPath();map.moveTo(px(p.x),pz(p.z));for(const v of p.taxiPath.slice(p.taxiIndex))map.lineTo(px(v.x),pz(v.z));map.stroke();}}
  if(hold||join)drawHoldingRadar(hold,join,px,pz);else if(!local)drawMilitaryRadar(px,pz);
@@ -1727,8 +1728,9 @@ function drawRadar(){let w=310,h=244,nav=groundRescueNav(),hold=activeHoldPlan()
  for(let a of airports){for(let r of a.runways){let head=runwayPoint(r,0,-r.length/2),tail=runwayPoint(r,0,r.length/2);map.strokeStyle=runwayIncident(r)?'#ff826c':r.id===p.selectedRunway?'#57e2ec':'#b6d1d6';map.lineWidth=local?Math.max(3,r.width*scale):2.6;map.beginPath();map.moveTo(px(head.x),pz(head.z));map.lineTo(px(tail.x),pz(tail.z));map.stroke();if(local&&a===aLocal){map.font='bold 9px system-ui';map.fillStyle=r.id===p.selectedRunway?'#69f1f4':'#d0d9dc';map.fillText(r.number,px(tail.x)+4,pz(tail.z)+9);map.fillText(r.reciprocal,px(head.x)+4,pz(head.z)-4);}}map.fillStyle=a.military?'#c3bfff':'#f4f7f4';map.font='bold 12px system-ui';map.fillText(a.id,px(a.x)+8,pz(a.z)+4);if(nav){if(local){map.fillStyle='#49696c';map.fillRect(px(a.helipad.x-31),pz(a.helipad.z-31),62*scale,62*scale);map.fillStyle='#b6c6cc';map.font='bold 9px system-ui';map.fillText('H1',px(a.helipad.x)-5,pz(a.helipad.z)+3);map.strokeStyle='#78b8ac';map.lineWidth=2;map.beginPath();map.moveTo(px(a.x+105),pz(a.z+280));map.lineTo(px(a.x+105),pz(a.recoveryBay.z));map.lineTo(px(a.recoveryBay.x),pz(a.recoveryBay.z));map.stroke();}const bay=a.recoveryBay;map.fillStyle=target?.id===bay.id?'#63f6d9':'#478e83';map.fillRect(px(bay.x)-Math.max(4,bay.w*scale/2),pz(bay.z)-Math.max(4,bay.d*scale/2),Math.max(8,bay.w*scale),Math.max(8,bay.d*scale));map.font='bold 10px system-ui';map.fillStyle='#c4fff5';map.fillText('BAY',px(bay.x)+8,pz(bay.z)+4);}if(spec(p.aircraft).heli){map.fillStyle='#8af1c0';map.font='bold 10px system-ui';map.fillText('H',px(a.helipad.x)+6,pz(a.helipad.z)+15);}}
  for(let q of traffic){if(q.phase==='wrecked')continue;map.save();map.translate(px(q.x),pz(q.z));map.rotate(q.hdg);map.fillStyle=q.sp.refuelTanker?'#43eede':q.sp.military?'#b7b5ff':q.sp.road?'#ff937d':q.sp.heli?'#9aeac0':'#ffdda6';if(q.sp.road){map.fillRect(-3,-3,6,6);}else if(q.sp.heli){map.fillRect(-1.3,-5,2.6,10);map.fillRect(-5,-1,10,2);}else{map.beginPath();map.moveTo(0,-5);map.lineTo(4,4);map.lineTo(0,2);map.lineTo(-4,4);map.closePath();map.fill();}map.restore();if(q.sp.refuelTanker&&q.phase==='refuelling'&&!local){map.fillStyle='#5bf4da';map.font='bold 9px system-ui';map.fillText('TANKER',px(q.x)+7,pz(q.z)-5);}}
  for(const i of p.incidents){const selected=p.mission?.incidentId===i.id;if(selected&&nav?.towing)continue;map.fillStyle=selected?'#ffd074':'#ff7569';map.beginPath();map.arc(px(i.x),pz(i.z),selected?6:4+Math.sin(clock*4),0,Math.PI*2);map.fill();map.strokeStyle=selected?'#fff4b6':'#692f2c';map.stroke();map.font='bold 10px system-ui';map.fillText(({wildfire:'FIRE',maritime:'SEA',runway:'RWY',transfer:'MED',medical:'MED',search:'SAR',supply:'DROP'})[i.kind]||'SOS',px(i.x)+7,pz(i.z)-5);}
+ if(fuelBounds&&!hold&&!join)drawRefuelRadar(px,pz,scale);
  if(nav?.towing){const m=p.mission;map.strokeStyle='#ffcc77';map.lineWidth=1.6;map.beginPath();map.moveTo(px(p.x),pz(p.z));map.lineTo(px(m.towX??p.x),pz(m.towZ??p.z));map.stroke();map.fillStyle='#ffc87a';map.fillRect(px(m.towX??p.x)-3,pz(m.towZ??p.z)-3,6,6);}
- map.save();map.translate(clamp(px(p.x),5,w-5),clamp(pz(p.z),5,h-5));map.rotate(p.hdg);map.strokeStyle='#062b3d';map.fillStyle='#54e9f5';map.lineWidth=2;map.beginPath();map.moveTo(0,-11);map.lineTo(4,-2);map.lineTo(10,3);map.lineTo(9,5);map.lineTo(2,3);map.lineTo(0,9);map.lineTo(-2,3);map.lineTo(-9,5);map.lineTo(-10,3);map.lineTo(-4,-2);map.closePath();map.stroke();map.fill();map.restore();map.strokeStyle='#9fc2ce';map.fillStyle='#c4d7db';map.font='10px system-ui';map.fillText('N',12,14);map.beginPath();map.moveTo(15,20);map.lineTo(15,40);map.stroke();map.beginPath();const barM=bounds?(scale>.045?1000:2000):local?(scale>.12?200:500):3000,len=barM*scale;map.moveTo(w-12-len,h-13);map.lineTo(w-12,h-13);map.stroke();map.fillText(local?barM+' m':(barM/1000)+' km',w-44,h-18);
+ map.save();map.translate(clamp(px(p.x),5,w-5),clamp(pz(p.z),5,h-5));map.rotate(p.hdg);map.strokeStyle='#062b3d';map.fillStyle='#54e9f5';map.lineWidth=2;map.beginPath();map.moveTo(0,-11);map.lineTo(4,-2);map.lineTo(10,3);map.lineTo(9,5);map.lineTo(2,3);map.lineTo(0,9);map.lineTo(-2,3);map.lineTo(-9,5);map.lineTo(-10,3);map.lineTo(-4,-2);map.closePath();map.stroke();map.fill();map.restore();map.strokeStyle='#9fc2ce';map.fillStyle='#c4d7db';map.font='10px system-ui';map.fillText('N',12,14);map.beginPath();map.moveTo(15,20);map.lineTo(15,40);map.stroke();map.beginPath();const barM=fuelBounds&&scale>.09?250:bounds?(scale>.045?1000:2000):local?(scale>.12?200:500):3000,len=barM*scale;map.moveTo(w-12-len,h-13);map.lineTo(w-12,h-13);map.stroke();map.fillText(local?barM+' m':(barM/1000)+' km',w-44,h-18);
 }
 function drawAttitude(){let w=112,h=84;att.clearRect(0,0,w,h);att.save();att.beginPath();att.arc(w/2,h/2,40,0,Math.PI*2);att.clip();att.translate(w/2,h/2);att.rotate(-p.bank);let shift=p.pitch*60;att.fillStyle='#5396c9';att.fillRect(-150,-160+shift,300,160);att.fillStyle='#886343';att.fillRect(-150,shift,300,160);att.strokeStyle='#fff';att.lineWidth=2;att.beginPath();att.moveTo(-100,shift);att.lineTo(100,shift);att.stroke();att.lineWidth=1;for(let i=-3;i<=3;i++)if(i){att.beginPath();att.moveTo(-11,shift+i*13);att.lineTo(11,shift+i*13);att.stroke();}att.restore();att.strokeStyle='#ffe47a';att.lineWidth=2.5;att.beginPath();att.moveTo(19,42);att.lineTo(42,42);att.lineTo(47,47);att.lineTo(56,42);att.lineTo(65,47);att.lineTo(70,42);att.lineTo(93,42);att.stroke();att.strokeStyle='#96afbe';att.lineWidth=1;att.beginPath();att.arc(56,42,40,0,Math.PI*2);att.stroke();}
 function ui(){updateTimeHUD();updateMilitaryMarker();updateMilitaryExtras();updateWaitingUI();
@@ -1773,43 +1775,133 @@ function ui(){updateTimeHUD();updateMilitaryMarker();updateMilitaryExtras();upda
  let warn=p.crashed?'AIRCRAFT DAMAGED':paused?'PAUSED':p.emergency?'MAYDAY · '+flightFaults[p.emergency.kind].title.toUpperCase():conflict?'TRAFFIC ALERT · ALTER COURSE':!p.ground&&!s.heli&&!s.road&&p.speed<runwaySpd(s)?'STALL · LOWER NOSE / ADD POWER':!p.ground&&p.y<25&&!p.gear?'LOW ALTITUDE · GEAR UP':p.fuel<8?'LOW FUEL':busy&&p.ground&&!s.road&&runwayContains(r,p.x,p.z,20,35)?'HOLD · RUNWAY OCCUPIED / CLOSED':'';
  $('warning').hidden=!warn;$('warning').textContent=warn;
  $('trafficCount').textContent=traffic.length+' AI · '+traffic.filter(q=>q.sp.military).length+' MIL · '+traffic.filter(q=>q.sp.heli).length+' HELI · '+traffic.filter(q=>q.sp.road).length+' GROUND';
- $('trafficList').innerHTML=traffic.slice().sort((q,r)=>dist(p,q)-dist(p,r)).slice(0,5).map(q=>'<div class="traffic-line"><span>'+q.call+' · '+airports[q.sp.road?q.from:q.to].id+'<small class="ai-role">'+q.sp.name+' · '+q.role+'</small></span><span>'+(q.supporting?'Support pass':({cruise:Math.round(q.y*3.28)+' ft',holding:'Holding',landing:'Landing',parked:'Parked',takeoff:'Departure',goaround:'Go-around',approach:'Approach',taxiin:'Taxi in',taxiout:'Taxi out',helicruise:Math.round(q.y*3.28)+' ft',helihold:'Helipad hold',heliapproach:'H1 approach',heliparked:'H1 parked',helidepart:'Vertical departure',roadpatrol:'Ground patrol',roadresponse:'Runway response',refuelling:'Tanker orbit'}[q.phase]||q.phase))+'</span></div>').join('');
+ $('trafficList').innerHTML=traffic.slice().sort((q,r)=>dist(p,q)-dist(p,r)).slice(0,5).map(q=>'<div class="traffic-line"><span>'+q.call+' · '+airports[q.sp.road?q.from:q.to].id+'<small class="ai-role">'+q.sp.name+' · '+q.role+'</small></span><span>'+(q.supporting?'Support pass':({cruise:Math.round(q.y*3.28)+' ft',holding:'Holding',landing:'Landing',parked:'Parked',takeoff:'Departure',goaround:'Go-around',approach:'Approach',taxiin:'Taxi in',taxiout:'Taxi out',helicruise:Math.round(q.y*3.28)+' ft',helihold:'Helipad hold',heliapproach:'H1 approach',heliparked:'H1 parked',helidepart:'Vertical departure',roadpatrol:'Ground patrol',roadresponse:'Runway response',refuelling:q.fuelMode==='rendezvous'?'Joining player':q.fuelMode==='return'?'Returning to orbit':'Tanker orbit'}[q.phase]||q.phase))+'</span></div>').join('');
  drawRadar();drawAttitude();
  target=navigationTarget();if(!target&&s.heli&&p.atc&&p.clearancePad===a.helipad.id&&!p.ground)target=a.helipad;if(target&&(!p.ground||s.road||m?.kind==='rescue'||p.emergency||op)){let v=new T.Vector3(target.x,target.kind==='hold-air'||target.kind==='final-join'||target.kind==='military-checkpoint'||target.kind==='military-contact'||target.kind==='refuel-point'||target.kind==='carrier'?target.altitude+groundHeight(s):target.kind==='recoveryBay'?14:op&&p.ground?3:s.road?8:35,target.z).project(camera),t=$('target');if(v.z<1&&Math.abs(v.x)<.62&&Math.abs(v.y)<.72){t.hidden=false;t.classList.toggle('bay-target',target.kind==='recoveryBay');t.style.left=((v.x+1)*50)+'%';t.style.top=((1-v.y)*50)+'%';$('targetText').textContent=(target.kind==='recoveryBay'?'RECOVERY BAY':rescueTypes[target.kind]?.title||target.id||'RESCUE')+' · '+(s.road?Math.round(dist(p,target))+' m':(dist(p,target)/1000).toFixed(1)+' km');}else t.hidden=true;}else $('target').hidden=true;
 }
 
 // Arcade-only military missions and manually flown aerial formation service.
-function tankerOrbit(q,dt){
- const R=1050,L=5100,total=2*L+2*Math.PI*R;let d=((q.orbitDistance||0)+dt*88)%total;q.orbitDistance=d;
+// Forgiving arcade refuelling: the AI flies the rendezvous, never the player's controls.
+const FUEL_JOIN_GAP=170,FUEL_RATE=8,FUEL_GRACE=3;
+function orbitPoint(q,d){
+ const R=1050,L=5100,total=2*L+2*Math.PI*R;d=((d%total)+total)%total;
  let x,z,h;
- if(d<L){x=-L/2+d;z=-R;h=Math.PI/2;}else if((d-=L)<Math.PI*R){const a=d/R-Math.PI/2;x=L/2+Math.cos(a)*R;z=Math.sin(a)*R;h=wrap(a+Math.PI);}else if((d-=Math.PI*R)<L){x=L/2-d;z=R;h=-Math.PI/2;}else{d-=L;const a=d/R+Math.PI/2;x=-L/2+Math.cos(a)*R;z=Math.sin(a)*R;h=a+Math.PI;}
- const slot=q.refuelSlot||0;q.x=(slot?-1600:1100)+x;q.z=(slot?-4900:6800)+z;q.y=slot?1020:740;q.speed=88;q.hdg=wrap(h);
+ if(d<L){x=-L/2+d;z=-R;h=Math.PI/2;}else if((d-=L)<Math.PI*R){const a=d/R-Math.PI/2;x=L/2+Math.cos(a)*R;z=Math.sin(a)*R;h=a+Math.PI;}else if((d-=Math.PI*R)<L){x=L/2-d;z=R;h=-Math.PI/2;}else{d-=L;const a=d/R+Math.PI/2;x=-L/2+Math.cos(a)*R;z=Math.sin(a)*R;h=a+Math.PI;}
+ const slot=q.refuelSlot||0;return {x:(slot?-1600:1100)+x,z:(slot?-4900:6800)+z,y:slot?1020:740,speed:88,hdg:wrap(h)};
+}
+function refuelLimits(s=spec(p.aircraft)){return {min:Math.max(60,s.stall*1.2),max:Math.min(145,s.max*.88)};}
+function fuelPilotSpeed(s=spec(p.aircraft)){const lim=refuelLimits(s);return clamp(p.speed,lim.min,lim.max);}
+function forwardGap(a,b){return (a.x-b.x)*Math.sin(b.hdg)-(a.z-b.z)*Math.cos(b.hdg);}
+function behind(q,offset=FUEL_JOIN_GAP){return {x:q.x-Math.sin(q.hdg)*offset,z:q.z+Math.cos(q.hdg)*offset,y:q.y-10,hdg:q.hdg,speed:q.speed};}
+function servicePosition(owner,offset,alt){return {x:clamp(owner.x+Math.sin(owner.hdg)*offset,-10700,10700),z:clamp(owner.z-Math.cos(owner.hdg)*offset,-10700,10700),y:Math.max(100,owner.y+alt),hdg:owner.hdg,speed:fuelPilotSpeed()};}
+// Velocity guidance with finite turn, acceleration and climb rates, including when the player changes course.
+function followFuelPosition(q,target,dt,maxSpeed=205){
+ if(dt<=0)return;
+ const dx=target.x-q.x,dz=target.z-q.z,gain=.25;
+ let vx=Math.sin(target.hdg)*target.speed+dx*gain,vz=-Math.cos(target.hdg)*target.speed+dz*gain;
+ if(Math.abs(q.x)>10750&&Math.sign(vx)===Math.sign(q.x))vx=-Math.sign(q.x)*75;
+ if(Math.abs(q.z)>10750&&Math.sign(vz)===Math.sign(q.z))vz=-Math.sign(q.z)*75;
+ const wish=clamp(Math.hypot(vx,vz),50,maxSpeed),heading=Math.hypot(vx,vz)>1?Math.atan2(vx,-vz):target.hdg;
+ q.hdg=wrap(q.hdg+clamp(wrap(heading-q.hdg),-dt*.60,dt*.60));q.speed=clamp(q.speed+clamp(wish-q.speed,-dt*26,dt*22),50,maxSpeed);
+ q.x=clamp(q.x+Math.sin(q.hdg)*q.speed*dt,-10900,10900);q.z=clamp(q.z-Math.cos(q.hdg)*q.speed*dt,-10900,10900);
+ q.y+=clamp((target.y-q.y)*.55,-24,24)*dt;q.y=Math.max(90,q.y);
+}
+function tankerOrbit(q,dt){
+ const total=10200+2*Math.PI*1050;q.orbitDistance=((q.orbitDistance||0)+dt*88)%total;
+ const idle=orbitPoint(q,q.orbitDistance),called=dt>0&&p.refuel?.slot===q.refuelSlot&&!p.ground&&!p.crashed&&!p.emergency&&receiverCompatible(spec(p.aircraft));
+ if(called){
+  q.fuelMode='rendezvous';
+  // Hold vertically separated during the interception; descend to the offset only once safely ahead.
+  const gap=forwardGap(q,p),aligned=gap>85&&dist(p,q)>90&&Math.abs(wrap(q.hdg-p.hdg))<.92;
+  const target=servicePosition(p,FUEL_JOIN_GAP,aligned?10:95);
+  followFuelPosition(q,target,dt);return;
+ }
+ if(dt>0&&(q.fuelMode==='rendezvous'||q.fuelMode==='return')){
+  q.fuelMode='return';followFuelPosition(q,idle,dt);
+  if(formation(q,idle,2.5,2,3,.08))q.fuelMode=null;
+  return;
+ }
+ // New or idle tankers follow their regular orbit.
+ q.fuelMode=null;Object.assign(q,idle);
 }
 function receiverCompatible(s){return !!(s.military&&!s.heli&&!s.road&&!s.refuelTanker);}
-function nearestTanker(){return traffic.filter(q=>q.sp.refuelTanker&&q.phase==='refuelling').sort((a,b)=>dist(p,a)-dist(p,b))[0]||null;}
+function nearestTanker(){return traffic.filter(q=>q.sp.refuelTanker&&q.phase==='refuelling').sort((a,b)=>Math.hypot(dist(p,a),(p.y-a.y)*.5)-Math.hypot(dist(p,b),(p.y-b.y)*.5))[0]||null;}
 function activeTanker(){return traffic.find(q=>q.sp.refuelTanker&&q.phase==='refuelling'&&q.refuelSlot===p.refuel?.slot)||null;}
-function behind(q,offset=75){return {x:q.x-Math.sin(q.hdg)*offset,z:q.z+Math.cos(q.hdg)*offset,y:q.y-8,hdg:q.hdg,speed:q.speed};}
-function refuelTarget(){const q=activeTanker();if(!q||!p.refuel)return null;const t=behind(q);return {...t,altitude:t.y-groundHeight(),id:p.refuel.phase==='connected'?'FUEL CONNECTED':'REFUEL RENDEZVOUS',kind:'refuel-point'};}
+function refuelTarget(){const q=activeTanker();if(!q||!p.refuel)return null;const t=behind(q);return {...t,altitude:t.y-groundHeight(),id:p.refuel.phase==='connected'?'FUEL CONNECTED':'REFUEL JOIN ZONE',kind:'refuel-point'};}
 function formation(a,b,range=42,alt=20,speed=14,angle=.42){return dist(a,b)<range&&Math.abs(a.y-b.y)<alt&&Math.abs(a.speed-b.speed)<speed&&Math.abs(wrap(a.hdg-b.hdg))<angle;}
+function fuelFormation(receiver,tanker,holding=false){
+ const limits=refuelLimits(),minSafe=holding?45:55,gap=-forwardGap(receiver,tanker),d=dist(receiver,tanker);
+ const speedOk=p.speed>=limits.min-(holding?13:8)&&p.speed<=limits.max+(holding?25:15),heightOk=agl()>=90;
+ return !p.ground&&!p.crashed&&!p.emergency&&heightOk&&speedOk&&gap>minSafe&&d>minSafe&&formation(receiver,behind(tanker),holding?175:115,holding?70:48,holding?43:30,holding?1.0:.76);
+}
 function requestRefuel(){
- if(p.refuel){p.refuel=null;toast('Aerial refuelling request cancelled.');return false;}
+ if(p.refuel){p.refuel=null;toast('Aerial refuelling request cancelled.');save(true);return false;}
  if(p.ground||p.crashed||p.emergency||!receiverCompatible(spec(p.aircraft))){toast('Aerial refuelling: fly a compatible military receiver first.');return false;}
- const q=nearestTanker();if(!q){toast('No tanker currently available.');return false;}clearPlayerClearance();p.atcStage='airborne';p.refuel={slot:q.refuelSlot,phase:'rendezvous',added:0};radio(q.call+': rendezvous marker issued. Match formation and press T.');return true;
+ if(p.fuel>=99.99){toast('Fuel tank is already full. Call when you need fuel.');return false;}
+ const q=nearestTanker();if(!q){toast('No tanker currently available.');return false;}
+ clearPlayerClearance();p.atcStage='airborne';p.refuel={slot:q.refuelSlot,phase:'rendezvous',added:0,armed:false,drift:0};
+ radio(q.call+': flying to your position. Maintain steady flight. Press T now to arm connection or when READY.');toast('Tanker inbound — press T to arm the connection.');save(true);return true;
+}
+function fuelFlightAdvice(){
+ const lim=refuelLimits(),kt=v=>Math.round(v*1.94384);
+ if(agl()<90)return 'CLIMB ABOVE 300 FT';
+ if(p.speed>lim.max+5)return 'SLOW TO '+kt(lim.max)+' KT OR LESS';
+ if(p.speed<lim.min)return 'INCREASE TO '+kt(lim.min)+' KT';
+ if(Math.abs(p.vy)>12||Math.abs(p.bank)>.45)return 'LEVEL OUT AND FLY STEADILY';
+ if(Math.abs(p.x)>10000||Math.abs(p.z)>10000)return 'TURN BACK TOWARD THE REGION';
+ return 'HOLD STEADY · '+kt(lim.min)+'–'+kt(lim.max)+' KT';
 }
 function refuelStatus(){
- const q=activeTanker(),t=refuelTarget();if(!q||!t)return null;const ready=!p.ground&&!p.crashed&&formation(p,t,31,15,10,.32);
- return {ready,q,t,text:q.call+' · '+holdTurn(t).action+' '+holdTurn(t).bearing+'° · '+Math.round(q.speed*1.94384)+' kt · '+Math.round(t.altitude*3.28084)+' ft · heading '+((Math.round(q.hdg/rad)+360)%360)+'° · '+Math.round(dist(p,t))+' m to join · altitude error '+Math.round(p.y-t.y)+' m · speed error '+Math.round((p.speed-q.speed)*1.94384)+' kt'};
+ const q=activeTanker(),t=refuelTarget();if(!q||!t)return null;
+ const ready=fuelFormation(p,q),holding=fuelFormation(p,q,true),distance=dist(p,t),altError=p.y-t.y,speedError=p.speed-q.speed,angle=Math.abs(wrap(p.hdg-q.hdg)),safe=-forwardGap(p,q)>55&&dist(p,q)>55,
+ connected=p.refuel.phase==='connected',state=connected?(holding?'TRANSFERRING':'CONNECTION PAUSED'):ready?'READY TO CONNECT':p.refuel.armed?'CONNECTION ARMED':'TANKER INBOUND';
+ let advice=fuelFlightAdvice();
+ if(ready)advice='Press T to connect — keep a safe gap.';
+ else if(connected)advice=holding?'Maintain steady flight.':'Rejoin the green zone before the connection releases.';
+ else if(advice.startsWith('HOLD STEADY')&&distance<550)advice='Keep flying steadily. The tanker is matching your position.';
+ return {ready,holding,q,t,distance,altError,speedError,angle,safe,state,advice,text:q.call+' · '+state+' · '+(distance>1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m')+' to join · '+advice};
+}
+function setFuelConnection(state,connected){
+ state.armed=false;state.drift=0;
+ if(state===p.refuel)state.phase=connected?'connected':'rendezvous';else state.connected=connected;
+ if(connected)toast('Fuel connection established — transfer underway.');else toast('Fuel disconnected. Press T when ready to reconnect.');
+ save(true);
 }
 function connectRefuel(){
- const m=p.mission;if(m?.militaryType==='tanker'&&m.phase==='support'){if(m.connected){m.connected=false;toast('Receiver disconnected.');return;}if(supportReady(m)){m.connected=true;toast('Receiver attached. Maintain steady formation.');}else toast('Receiver not yet in formation. Maintain steady flight.');return;}
- const r=refuelStatus();if(!r){toast('Call tanker with U first.');return;}if(p.refuel.phase==='connected'){p.refuel.phase='rendezvous';toast('Fuel disconnected.');return;}if(!r.ready){toast('Not in formation. Match tanker altitude, heading and speed.');return;}p.refuel.phase='connected';toast('Fuel connection established. Hold formation.');return true;
+ const m=p.mission;if(m?.militaryType==='tanker'&&m.phase==='support'){
+  if(m.connected){setFuelConnection(m,false);return;}
+  if(supportReady(m)){setFuelConnection(m,true);return true;}
+  m.armed=!m.armed;toast(m.armed?'Receiver connection armed — it will attach when in formation.':'Receiver connection disarmed.');save(true);return;
+ }
+ const r=refuelStatus();if(!r){toast('Call tanker with U first.');return;}
+ if(p.refuel.phase==='connected'){setFuelConnection(p.refuel,false);return;}
+ if(r.ready){setFuelConnection(p.refuel,true);return true;}
+ p.refuel.armed=!p.refuel.armed;toast(p.refuel.armed?'Connection armed — tanker will join you. Maintain steady flight.':'Connection disarmed.');save(true);
 }
 function tickRefuel(dt){
- if(!p.refuel)return;if(p.ground||p.crashed||p.emergency||!receiverCompatible(spec(p.aircraft))){p.refuel=null;return;}const r=refuelStatus();if(!r){p.refuel=null;toast('Tanker unavailable. Call U to choose another.');return;}if(p.refuel.phase!=='connected')return;
- if(!formation(p,r.t,48,23,15,.47)){p.refuel.phase='rendezvous';toast('Fuel connection released — rejoin formation.');return;}
- const amount=Math.min(100-p.fuel,dt*4);p.fuel+=amount;p.refuel.added+=amount;const m=p.mission;
- if(m?.militaryType==='refuel'&&m.phase==='refuel'){m.received+=amount;if(m.received>=25){m.phase='return';radio('Falcon: refuelling qualification complete. Return to base.');}}
+ if(!p.refuel)return;if(p.ground||p.crashed||p.emergency||!receiverCompatible(spec(p.aircraft))){p.refuel=null;return;}
+ const r=refuelStatus();if(!r){p.refuel=null;toast('Tanker unavailable. Call U to choose another.');return;}
+ const st=p.refuel;if(st.phase!=='connected'){if(st.armed&&r.ready)setFuelConnection(st,true);else return;}
+ if(!r.holding){
+  st.drift=(st.drift||0)+dt;
+  if(dist(p,r.q)<45||-forwardGap(p,r.q)<20||st.drift>=FUEL_GRACE){st.phase='rendezvous';st.armed=true;st.drift=0;toast('Connection released — tanker will regroup and reconnect.');}
+  return;
+ }
+ st.drift=0;const amount=Math.min(100-p.fuel,dt*FUEL_RATE);p.fuel+=amount;st.added=(st.added||0)+amount;const m=p.mission;
+ if(m?.militaryType==='refuel'&&m.phase==='refuel'){m.received=(m.received||0)+amount;if(m.received>=25){m.phase='return';radio('Falcon: refuelling qualification complete. Return to base.');}}
  if(p.fuel>=99.999){p.fuel=100;p.refuel=null;toast('Aerial refuelling complete. Tank full.');save(true);}
+}
+function refuelRadarBounds(w,h){
+ if(p.ground||p.crashed)return null;const r=refuelStatus(),m=p.mission,support=m?.militaryType==='tanker'&&m.phase==='support'&&m.contact;if(!r&&!support)return null;
+ const q=r?r.q:m.contact,minX=Math.min(p.x,q.x),maxX=Math.max(p.x,q.x),minZ=Math.min(p.z,q.z),maxZ=Math.max(p.z,q.z);
+ return {cx:(minX+maxX)*.5,cz:(minZ+maxZ)*.5,scale:Math.min(.26,(w-55)/Math.max(900,maxX-minX+480),(h-52)/Math.max(740,maxZ-minZ+480))};
+}
+function drawRefuelRadar(px,pz,scale){
+ const r=refuelStatus(),m=p.mission,support=m?.militaryType==='tanker'&&m.phase==='support'&&m.contact;if(!r&&!support)return;
+ const t=r?r.t:behind(p),q=r?r.q:m.contact,ready=r?r.ready:supportReady(m);
+ map.strokeStyle=ready?'#64f7c9':'#e9c375';map.lineWidth=1.7;map.setLineDash([5,4]);map.beginPath();map.arc(px(t.x),pz(t.z),Math.max(9,115*scale),0,Math.PI*2);map.stroke();map.setLineDash([]);
+ map.fillStyle=ready?'#64f7c9':'#e9c375';map.font='bold 10px system-ui';map.fillText('JOIN ZONE',px(t.x)+7,pz(t.z)+12);
+ map.fillStyle='#8ffce6';map.beginPath();map.arc(px(q.x),pz(q.z),4,0,Math.PI*2);map.fill();map.fillText(r?'TANKER':'RECEIVER',px(q.x)+7,pz(q.z)-8);
 }
 function carrierLaunchState(c,s){if(!s.fighter||p.carrierClearance!==c.id||Math.abs(p.x-c.x)>c.width*.4||Math.abs(wrap(p.hdg))>.3)return null;const d=Math.max(0,(p.carrierRollStart??c.z+c.length*.43)-p.z),need=c.length*.68;return {distance:d,need,ready:d>=need,pct:clamp(d/need,0,1)};}
 function specialMilitary(m){return ['intercept','drone','escort','refuel','tanker','naval'].includes(m.militaryType);}
@@ -1819,13 +1911,13 @@ function makeContact(m){
 }
 function contactReady(m){const q=m.contact;if(!q)return false;const d=dist(p,q);return !p.ground&&!p.crashed&&d>75&&d<520&&Math.abs(p.y-q.y)<145&&Math.abs(p.speed-q.speed)<55&&Math.abs(wrap(p.hdg-q.hdg))<.85;}
 function escortReady(m){const q=m.contact;return q&&!p.ground&&dist(p,q)>70&&dist(p,q)<720&&Math.abs(p.y-q.y)<190&&Math.abs(wrap(p.hdg-q.hdg))<1.05;}
-function supportReady(m){return m.contact&&formation(m.contact,behind(p),37,17,12,.38)&&Math.abs(p.bank)<.22&&Math.abs(p.vy)<4&&p.speed>65&&p.speed<115;}
+function supportReady(m,holding=false){return !!(m.contact&&fuelFormation(m.contact,p,holding)&&Math.abs(p.bank)<(holding?.65:.45)&&Math.abs(p.vy)<(holding?16:11));}
 function specialMilitaryStatus(m){
  if(m.phase==='failed')return {ready:true,duration:0,progress:0,text:'Assignment failed: '+(m.failure||'contact lost')+'. Press E to dismiss.',action:'Dismiss failed assignment'};
  if(m.phase==='launch')return {ready:false,duration:0,progress:0,text:'Depart Falcon and climb above 100 m. Command code '+m.code+'.',action:'Depart Falcon'};
  if(m.phase==='deck'){const c=carriers.find(c=>c.id===m.carrierId),ready=p.ground&&carrierAt(p.x,p.z)===c&&Math.abs(p.speed)<2;return {ready,duration:0,progress:0,text:ready?'Stopped aboard '+c.name+'. E logs carrier landing.':'Navigate to '+c.name+' '+c.id+' · request R for deck clearance. Fighter or helicopter landing.',action:'Log deck landing'};}
- if(m.phase==='refuel')return {ready:false,duration:0,progress:0,text:'Aerial refuelling · '+Math.floor(m.received||0)+'/25% received. Use U to call tanker, T to connect.',action:'Call tanker (U)'};
- if(m.phase==='support')return {ready:supportReady(m),duration:0,progress:m.received||0,text:'Receiver '+(m.connected?'CONNECTED':supportReady(m)?'READY — press T':'joining formation')+' · '+Math.floor(m.received||0)+'/30% transferred. Fly steadily at 145–190 kt.',action:m.connected?'Hold formation':'Connect receiver (T)'};
+ if(m.phase==='refuel')return {ready:!!refuelStatus()?.ready,duration:0,progress:0,text:'Aerial refuelling · '+Math.floor(m.received||0)+'/25% received. '+(p.refuel?'Fly steadily; the tanker will match formation.':'Use U to summon the tanker.'),action:p.refuel?(p.refuel.phase==='connected'?'Disconnect (T)':p.refuel.armed?'Disarm connection (T)':'Arm / connect (T)'):'Call tanker (U)'};
+ if(m.phase==='support')return {ready:supportReady(m),duration:0,progress:m.received||0,text:'Receiver '+(m.connected?(supportReady(m,true)?'TRANSFERRING':'CONNECTION PAUSED'):supportReady(m)?'READY — press T':m.armed?'CONNECTION ARMED':'joining formation')+' · '+Math.floor(m.received||0)+'/30% transferred. '+fuelFlightAdvice(),action:m.connected?'Disconnect receiver (T)':m.armed?'Disarm connection (T)':'Arm / connect receiver (T)'};
  const q=m.contact;if(!q)return {ready:false,duration:0,progress:0,text:'Waiting for command contact.',action:'Fly'};
  const t=militaryTarget(),steer=t?holdTurn(t):null;const info=(steer?steer.action+' '+steer.bearing+'° · ':'')+Math.round(dist(p,q))+' m · '+Math.round(q.speed*1.94384)+' kt · '+Math.round(q.y*3.28084)+' ft · heading '+((Math.round(q.hdg/rad)+360)%360)+'°';
  if(m.phase==='engage')return {ready:contactReady(m),duration:0,progress:0,text:'Target code '+m.code+' VERIFIED · '+info+' · '+m.targetsLeft+' drones remaining · '+(m.threat>0?'FLARE ALERT — V!':'Q fires arcade pulse when in range.'),action:'Arcade pulse (Q)'};
@@ -1841,11 +1933,13 @@ function tickSpecialMilitary(m,dt){
  if(m.phase==='launch'){if(!p.ground&&agl()>100){m.contact=makeContact(m);m.phase=m.militaryType==='tanker'?'support':'intercept';m.progress=0;radio('Falcon: contact active. Radio code '+m.code+'.');}else return;}
  const q=m.contact;if(!q)return;q.age+=dt;
  if(m.phase==='support'){
-  const t=behind(p),dx=t.x-q.x,dz=t.z-q.z,d=Math.hypot(dx,dz),targetSpeed=clamp(p.speed+Math.min(28,d*.22),58,150),desired=d>32?Math.atan2(dx,-dz):p.hdg;
-  q.hdg=wrap(q.hdg+clamp(wrap(desired-q.hdg),-dt*.60,dt*.60));q.speed=lerp(q.speed,targetSpeed,1-Math.exp(-dt*.8));q.x+=Math.sin(q.hdg)*q.speed*dt;q.z-=Math.cos(q.hdg)*q.speed*dt;q.y=lerp(q.y,t.y,1-Math.exp(-dt*.45));
-  if(d<24){q.x=lerp(q.x,t.x,dt*.7);q.z=lerp(q.z,t.z,dt*.7);q.speed=lerp(q.speed,p.speed,dt);}
-  if(m.connected&&!supportReady(m)){m.connected=false;toast('Receiver disconnected — stabilize formation.');}
-  if(m.connected){const a=Math.min(dt*3.3,30-m.received,Math.max(0,p.fuel-10));p.fuel-=a;m.received+=a;if(m.received>=29.999){m.connected=false;m.phase='return';m.contact=null;hideContact();radio('Receiver: fuel transfer complete. Returning to base.');save(true);return;}}
+  const safe=-forwardGap(q,p)>85&&dist(p,q)>90&&Math.abs(wrap(q.hdg-p.hdg))<.92;
+  const t=servicePosition(p,-FUEL_JOIN_GAP,safe?-10:-85);followFuelPosition(q,t,dt,205);
+  if(p.ground||p.emergency){m.connected=false;m.armed=false;m.drift=0;}
+  if(!m.connected&&m.armed&&supportReady(m))setFuelConnection(m,true);
+  if(m.connected&&!supportReady(m,true)){m.drift=(m.drift||0)+dt;if(dist(p,q)<45||-forwardGap(q,p)<20||m.drift>=FUEL_GRACE){m.connected=false;m.armed=true;m.drift=0;toast('Receiver regrouping — automatic reconnection armed.');}}
+  else if(m.connected){m.drift=0;const a=Math.min(dt*FUEL_RATE,30-(m.received||0),Math.max(0,p.fuel-10));p.fuel-=a;m.received=(m.received||0)+a;if(m.received>=29.999){m.connected=false;m.armed=false;m.phase='return';m.contact=null;hideContact();radio('Receiver: fuel transfer complete. Returning to base.');save(true);return;}if(p.fuel<=10){m.connected=false;m.armed=false;toast('Transfer paused — tanker fuel reserve reached.');}}
+
  }else{
   if(m.phase==='escort'){const dest=m.militaryType==='escort'?{x:8900,z:-5000}:{x:10200,z:1000};const desired=Math.atan2(dest.x-q.x,-(dest.z-q.z));q.hdg=wrap(q.hdg+clamp(wrap(desired-q.hdg),-dt*.26,dt*.26));q.x+=Math.sin(q.hdg)*q.speed*dt;q.z-=Math.cos(q.hdg)*q.speed*dt;if(escortReady(m))m.progress+=dt;else m.progress=Math.max(0,m.progress-dt*.25);if(m.progress>=16){m.phase='return';m.contact=null;hideContact();radio('Falcon: escort complete. Return to base to report.');save(true);return;}if(dist(q,dest)<150){failSpecial(m,'contact exited before escort completed');return;}
   }else{const rx=1900,rz=1400;q.angle+=q.speed*dt/Math.hypot(rx*Math.sin(q.angle),rz*Math.cos(q.angle));const oldx=q.x,oldz=q.z;q.x=1100+rx*Math.cos(q.angle);q.z=2800+rz*Math.sin(q.angle);q.hdg=Math.atan2(q.x-oldx,-(q.z-oldz));if(q.age>240){failSpecial(m,'contact escaped the sector');return;}
@@ -1867,17 +1961,26 @@ function useFlare(){
 }
 function setBeam(mesh,a,b){const delta=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z);mesh.position.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);mesh.scale.y=Math.max(.01,delta.length());mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());}
 const fuelBoom=new T.Mesh(new T.CylinderGeometry(.32,.32,1,8),new T.MeshBasicMaterial({color:0x59edcf}));scene.add(fuelBoom);fuelBoom.visible=false;
-const fuelRing=new T.Mesh(new T.TorusGeometry(20,.6,6,24),new T.MeshBasicMaterial({color:0x57ffd4,transparent:true,opacity:.78}));scene.add(fuelRing);fuelRing.visible=false;
+const fuelRing=new T.Mesh(new T.TorusGeometry(62,1.1,7,48),new T.MeshBasicMaterial({color:0x57ffd4,transparent:true,opacity:.78}));scene.add(fuelRing);fuelRing.visible=false;
 function tickMilitaryEffects(dt){for(const effect of flareFx){effect.life-=dt;effect.mesh.position.x+=effect.vx*dt;effect.mesh.position.y+=effect.vy*dt;effect.mesh.position.z+=effect.vz*dt;}for(const e of pulseFx)e.life-=dt;for(const list of [flareFx,pulseFx])for(let i=list.length-1;i>=0;i--)if(list[i].life<=0){scene.remove(list[i].mesh);list[i].mesh.geometry.dispose();list[i].mesh.material.dispose();list.splice(i,1);}}
 function updateMilitaryExtras(){
  const s=spec(p.aircraft),m=p.mission,r=refuelStatus(),support=m?.militaryType==='tanker'&&m.phase==='support',show=!p.crashed&&!p.ground&&(receiverCompatible(s)||s.refuelTanker);
  if(m?.contact&&['intercept','escort','engage','support'].includes(m.phase)&&!p.crashed)renderContact(m);else hideContact();
  $('refuelPanel').hidden=!show;$('refuelCall').hidden=!!s.refuelTanker;$('refuelCall').textContent=p.refuel?'Cancel rendezvous (U)':'Call AI tanker (U)';
- $('refuelConnect').hidden=!r&&!support;$('refuelConnect').textContent=p.refuel?.phase==='connected'||m?.connected?'Disconnect (T)':'Connect (T)';
- $('refuelInfo').textContent=support?specialMilitaryStatus(m).text:r?r.text+(p.refuel.phase==='connected'?' · TRANSFERRING':' · '+(r.ready?'READY TO CONNECT':'JOIN FORMATION')):s.refuelTanker?'Accept Aerial tanker support at Falcon.':'Call a tanker to receive fuel in flight.';
+ const state=support?m:p.refuel,connected=support?!!m.connected:state?.phase==='connected',ready=support?supportReady(m):!!r?.ready,holding=support?supportReady(m,true):!!r?.holding,armed=!!state?.armed;
+ $('refuelConnect').hidden=!r&&!support;$('refuelConnect').textContent=connected?'Disconnect (T)':ready?'CONNECT NOW (T)':armed?'Disarm auto-connect (T)':'Arm connection (T)';$('refuelConnect').classList.toggle('refuel-ready',ready&&!connected);
+ $('refuelInfo').textContent=support?specialMilitaryStatus(m).text:r?r.text:s.refuelTanker?'Accept Aerial tanker support at Falcon.':'Call a tanker to your aircraft. Fly steadily; press T early to arm.';
+ const details=$('refuelDetails');details.hidden=!r&&!support;
+ if(r||support){
+  const t=r?r.t:behind(p),receiver=r?p:m.contact,tanker=r?r.q:p,deltaAlt=Math.round((receiver.y-t.y)*3.28084),deltaSpeed=Math.round((receiver.speed-tanker.speed)*1.94384),deltaHeading=Math.round(Math.abs(wrap(receiver.hdg-tanker.hdg))/rad);
+  $('refuelRange').textContent=Math.round(dist(receiver,t))+' m';$('refuelAlt').textContent=(deltaAlt>0?'+':'')+deltaAlt+' ft';$('refuelSpeed').textContent=(deltaSpeed>0?'+':'')+deltaSpeed+' kt';$('refuelHeading').textContent=deltaHeading+'°';
+  $('refuelState').textContent=connected?(holding?'FUEL FLOWING':'PAUSED · REJOIN '+Math.max(0,FUEL_GRACE-(state.drift||0)).toFixed(1)+' s'):ready?'READY · PRESS T':armed?'ARMED · AI JOINING':'RENDEZVOUS';
+  $('refuelState').classList.toggle('ready',ready||connected&&holding);$('refuelMeter').style.width=(support?clamp((m.received||0)/30*100,0,100):p.fuel)+'%';$('refuelAmount').textContent=support?Math.floor(m.received||0)+' / 30% transferred':Math.round(p.fuel)+'% fuel · +'+Math.floor(state.added||0)+'% received';
+ }
+
  $('militaryTools').hidden=!s.military||p.ground||p.crashed;$('flareButton').textContent='Flares (V) · '+p.flareCount;$('pulseButton').hidden=m?.militaryType!=='drone';$('pulseButton').textContent='Arcade pulse (Q) · '+p.arcadeCharges;
- fuelRing.visible=!!r&&p.refuel?.phase!=='connected';if(r){fuelRing.position.set(r.t.x,r.t.y,r.t.z);fuelRing.rotation.y=-r.q.hdg;}
- fuelBoom.visible=!!(r&&p.refuel.phase==='connected'||support&&m.connected);if(fuelBoom.visible){const tanker=support?p:r.q,receiver=support?m.contact:p,tail=behind(tanker,15);setBeam(fuelBoom,tail,receiver);}
+ fuelRing.visible=!!r&&(!connected||!holding);if(r){fuelRing.position.set(r.t.x,r.t.y,r.t.z);fuelRing.rotation.y=-r.q.hdg;fuelRing.material.color.setHex(ready?0x57ffd4:0xf6d48c);}
+ fuelBoom.visible=!!((r||support)&&connected&&holding);if(fuelBoom.visible){const tanker=support?p:r.q,receiver=support?m.contact:p,tail=behind(tanker,15);setBeam(fuelBoom,tail,receiver);}
 }
 $('waitInspect').onclick=beginWaitingInspection;$('waitAlternate').onclick=changeQueuedRunway;
 $('refuelCall').onclick=requestRefuel;$('refuelConnect').onclick=connectRefuel;$('flareButton').onclick=useFlare;$('pulseButton').onclick=arcadePulse;

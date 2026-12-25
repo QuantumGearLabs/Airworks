@@ -1,4 +1,4 @@
-# AirWorks V4.4
+# AirWorks V4.5
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -153,3 +153,15 @@ When waiting for departure or landing clearance, the ATC panel shows **While wai
 The enlarged runway surfaces use instanced rendering. Holding circuits consider neighboring strips, alternative positions and map boundaries; the manual flight controls remain unchanged. The existing 46 AI vehicles use all six airports and their expanded runway queues.
 
 Regression checks exercised all 36 runway surfaces and taxi paths, 1,224 aircraft/runway/direction holding circuits, new-runway takeoffs and landings, ground and aerial alternate requests, timed inspections, save/reload, automatic runway clearance, and the prior military, rescue, refuelling and international missions. These remain fictional simulator mechanics.
+
+## Easier aerial refuelling (V4.5)
+
+Refuelling is now AI-assisted on the **other aircraft's** side, not automatic player driving. Request it with **U** as an airborne compatible military fixed-wing aircraft; an available tanker leaves its normal orbit, flies toward you at a separated altitude, then settles in front while matching your speed, altitude and heading. Fly steadily above 300 ft in the aircraft-specific green speed range shown in the panel. Existing manual controls and optional straight-and-level H autopilot are unchanged.
+
+Press **T** immediately to arm the connection, or press it when the green READY indicator appears. The armed connection attaches when you reach the join zone, without repeated key presses. This larger game-only join zone permits substantially more error in speed, altitude, position and heading while retaining a minimum physical gap. Transfer is now 8 percentage points per second (previously 4). A brief drift pauses fuel flow for up to three seconds before disconnecting and automatically re-arming the rendezvous. Press T to disconnect/disarm manually, or U to cancel the request. When the tank is full, the tanker flies continuously back toward its orbit rather than jumping there.
+
+The refuelling panel and zoomed formation radar show the tanker or receiver, join zone, altitude and speed error, heading difference, connection state and fuel progress. The 3D join ring is larger and changes colour when ready. Actual unsafe proximity still causes a collision and cannot transfer fuel. Existing emergencies and landing requests can interrupt refuelling; loading a save requires re-arming the connection.
+
+As the KC-46 tanker pilot, accept Aerial tanker support at Falcon, fly steadily and press T to arm while an AI receiver joins behind. The speed envelope is wider and transfer is faster. The fuel is deducted from your own aircraft as before; the 30% support contract and 25% receiver qualification objectives remain unchanged.
+
+Automated flight tests cover the AI's continuous inbound rendezvous, full transfers for Hornet, Texan, Hercules and Lightning (including manual steady flight without autopilot), player-tanker support, short drift/rejoin, save restoration, too-close rejection and return to orbit. These are intentionally forgiving fictional simulator mechanics, not real flight or refuelling procedures.
