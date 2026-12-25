@@ -1,4 +1,4 @@
-# AirWorks V4.5
+# AirWorks V4.6
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -165,3 +165,7 @@ The refuelling panel and zoomed formation radar show the tanker or receiver, joi
 As the KC-46 tanker pilot, accept Aerial tanker support at Falcon, fly steadily and press T to arm while an AI receiver joins behind. The speed envelope is wider and transfer is faster. The fuel is deducted from your own aircraft as before; the 30% support contract and 25% receiver qualification objectives remain unchanged.
 
 Automated flight tests cover the AI's continuous inbound rendezvous, full transfers for Hornet, Texan, Hercules and Lightning (including manual steady flight without autopilot), player-tanker support, short drift/rejoin, save restoration, too-close rejection and return to orbit. These are intentionally forgiving fictional simulator mechanics, not real flight or refuelling procedures.
+
+## Refuelling hold (V4.6)
+
+When flying a compatible military receiver or tanker, open the AERIAL REFUELLING panel and set an airspeed in knots and altitude in feet above ground (AGL). Click Set targets, or Use current to capture your existing speed and altitude. Press **M** (or Enable hold) to engage. The aircraft gradually captures both targets using thrust, pitch and speed brakes while you retain manual steering with A/D or the left/right arrows. Targets are limited to safe refuelling ranges for the aircraft. You can change them while the hold is engaged. Press **U** to call a tanker and **T** to arm the connection, as before. The hold remains active after refuelling finishes until you exit it. Press M or H, change throttle or pitch, use Space, or request ATC clearance to return to manual flight; emergencies, unsafe flight and ground contact also cancel the hold. Target presets are saved, but an active mode is never automatically re-engaged when reloading.

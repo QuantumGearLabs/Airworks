@@ -78,7 +78,7 @@ const initialIncidents=()=>[
  {id:'SOS-107',kind:'search',x:-900,z:-2650,created:0},
  {id:'SOS-108',kind:'supply',x:-1350,z:4100,created:0}
 ];
-const start=()=>({x:0,z:720,y:2.0,hdg:0,pitch:0,bank:0,speed:0,vy:0,throttle:0,gear:true,flaps:false,fuel:100,cash:2500,militaryCompleted:0,waitOpsCompleted:0,refuel:null,flareCount:6,arcadeCharges:6,carrierClearance:null,aircraft:'skylark',owned:['skylark','tender'],mission:null,ground:true,crashed:false,completed:0,time:0,worldHour:9,lightMode:'auto',lampMode:'auto',incidents:initialIncidents(),incidentTimer:0,nextIncident:75,atc:false,runwayRequest:null,holdPlan:null,approachJoin:null,atcStage:'idle',clearanceDirection:1,taxiRunway:null,taxiDirection:1,taxiPath:[],taxiIndex:0,assignedGate:null,doorOpen:false,takeoffRoll:null,landedRunway:null,landedDirection:1,airCrash:null,rotationReady:false,landingRating:'',water:0,rescueHold:false,selectedRunway:'NPT-R',clearanceRunway:null,clearanceUntil:0,clearancePad:null,autopilot:null,emergency:null,airborneSeconds:0,nextFlightEmergency:65+Math.random()*55,emergencyCount:0});
+const start=()=>({x:0,z:720,y:2.0,hdg:0,pitch:0,bank:0,speed:0,vy:0,throttle:0,gear:true,flaps:false,fuel:100,cash:2500,militaryCompleted:0,waitOpsCompleted:0,refuel:null,fuelHoldSettings:null,flareCount:6,arcadeCharges:6,carrierClearance:null,aircraft:'skylark',owned:['skylark','tender'],mission:null,ground:true,crashed:false,completed:0,time:0,worldHour:9,lightMode:'auto',lampMode:'auto',incidents:initialIncidents(),incidentTimer:0,nextIncident:75,atc:false,runwayRequest:null,holdPlan:null,approachJoin:null,atcStage:'idle',clearanceDirection:1,taxiRunway:null,taxiDirection:1,taxiPath:[],taxiIndex:0,assignedGate:null,doorOpen:false,takeoffRoll:null,landedRunway:null,landedDirection:1,airCrash:null,rotationReady:false,landingRating:'',water:0,rescueHold:false,selectedRunway:'NPT-R',clearanceRunway:null,clearanceUntil:0,clearancePad:null,autopilot:null,emergency:null,airborneSeconds:0,nextFlightEmergency:65+Math.random()*55,emergencyCount:0});
 let sirenOn=false,sirenCtx=null,sirenOsc=null,sirenGain=null;
 let p=start(), paused=false, menu='',tab='jobs', cameraMode=0, toastTime=8, clock=0, uiTimer=0, autosave=0, lastRadio=0, lastStatus='', activeMesh, weatherTime=0;
 let hasSavedFlight=false;const SAVE='airworks.v1.save';try{const old=JSON.parse(localStorage.getItem(SAVE));if(old&&old.version===1&&old.p&&Number.isFinite(old.p.x)&&fleet.some(f=>f.id===old.p.aircraft)){hasSavedFlight=true;p={...start(),...old.p};cameraMode=old.cameraMode||0;
@@ -1271,9 +1271,9 @@ function crash(cause){
  if(airborne){cameraMode=0;$('camera').textContent='Camera · Chase';p.airCrash={vx:Math.sin(p.hdg)*speed*.62,vz:-Math.cos(p.hdg)*speed*.62,vy:-8,spin:0};toast(cause+' — aircraft falling, emergency services notified.');radio('MAYDAY: aircraft lost control.');save(true);return;}
  p.ground=true;p.bank=.42;toast(cause+' — recovery is available.');showRecovery();
 }
-const keys=new Set();const controlKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyE','KeyR','KeyG','KeyC','KeyF','KeyP','KeyX','KeyH','KeyJ','KeyL','KeyB','KeyY','KeyU','KeyT','KeyV','KeyQ','Escape']);
+const keys=new Set();const controlKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','KeyE','KeyR','KeyG','KeyC','KeyF','KeyP','KeyX','KeyH','KeyJ','KeyL','KeyB','KeyY','KeyU','KeyT','KeyV','KeyQ','KeyM','Escape']);
 const manualFlightKeys=['KeyW','KeyS','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyA','KeyD','Space'];
-function stopAutopilot(message='Autopilot OFF — manual flight.'){if(!p.autopilot)return;p.autopilot=null;toast(message);}
+function stopAutopilot(message=null){if(!p.autopilot)return;const fuel=p.autopilot.mode==='refuel';p.autopilot=null;toast(message||(fuel?'Refuelling hold OFF — manual flight.':'Autopilot OFF — manual flight.'));}
 function toggleAutopilot(){
  if(p.autopilot){stopAutopilot();return false;}
  const s=spec(p.aircraft);
@@ -1285,12 +1285,67 @@ function toggleAutopilot(){
  toast('Autopilot ON — straight and level. H or any flight control returns to manual.');
  return true;
 }
+// Optional refuelling hold: speed and altitude only. Heading and bank remain under pilot control.
+const FUEL_HOLD_MIN_FT=350,FUEL_HOLD_MAX_FT=10000;
+function fuelHoldEnabled(){return p.autopilot?.mode==='refuel';}
+function fuelHoldAvailable(s=spec(p.aircraft)){return !p.ground&&!p.crashed&&!p.emergency&&(receiverCompatible(s)||s.refuelTanker);}
+function fuelHoldBounds(s=spec(p.aircraft)){
+ const lim=refuelLimits(s),min=Math.ceil(lim.min*1.94384),max=Math.max(min,Math.floor(Math.min(lim.max,configuredMax(s)*.96)*1.94384));return {min,max,minFt:FUEL_HOLD_MIN_FT,maxFt:FUEL_HOLD_MAX_FT};
+}
+function normalizeFuelHold(kt,ft,s=spec(p.aircraft)){
+ const b=fuelHoldBounds(s),n=v=>v===null||v===undefined||String(v).trim()===''?NaN:Number(v),speed=n(kt),alt=n(ft);
+ return {aircraft:s.id,kt:Math.round(clamp(Number.isFinite(speed)?speed:p.speed*1.94384,b.min,b.max)),ft:Math.round(clamp(Number.isFinite(alt)?alt:agl()*3.28084,b.minFt,b.maxFt))};
+}
+function fuelHoldTargets(){
+ const s=spec(p.aircraft),old=p.fuelHoldSettings;
+ if(!old||old.aircraft!==s.id||!Number.isFinite(old.kt)||!Number.isFinite(old.ft))p.fuelHoldSettings=normalizeFuelHold(p.speed*1.94384,agl()*3.28084,s);
+ return normalizeFuelHold(p.fuelHoldSettings.kt,p.fuelHoldSettings.ft,s);
+}
+function setFuelHoldTargets(kt,ft,announce=true){
+ const s=spec(p.aircraft);if(!receiverCompatible(s)&&!s.refuelTanker)return false;
+ const cfg=normalizeFuelHold(kt,ft,s);p.fuelHoldSettings=cfg;
+ if(fuelHoldEnabled()){p.autopilot.speed=cfg.kt/1.94384;p.autopilot.altitude=groundHeight(s)+cfg.ft/3.28084;}
+ if(announce)toast('Refuelling targets · '+cfg.kt+' kt · '+cfg.ft.toLocaleString()+' ft AGL.');
+ save(true);return cfg;
+}
+function useCurrentFuelTargets(){return setFuelHoldTargets(Math.round(p.speed*1.94384),Math.round(agl()*3.28084));}
+function toggleFuelHold(){
+ if(fuelHoldEnabled()){stopAutopilot();return false;}
+ const s=spec(p.aircraft);
+ if(!fuelHoldAvailable(s)){toast('Refuelling hold: fly a compatible aircraft without an active emergency.');return false;}
+ if(p.runwayRequest||p.atc||p.carrierClearance){toast('Finish or cancel the runway request before using refuelling hold.');return false;}
+ if(agl()<30||p.speed<runwaySpd(s)*1.18||p.fuel<=1){toast('Establish safe airborne speed above 100 ft AGL first.');return false;}
+ const cfg=fuelHoldTargets();p.fuelHoldSettings=cfg;
+ p.autopilot={mode:'refuel',aircraft:s.id,speed:cfg.kt/1.94384,altitude:groundHeight(s)+cfg.ft/3.28084};
+ toast('REFUELLING HOLD ON · '+cfg.kt+' kt / '+cfg.ft.toLocaleString()+' ft · steer manually. M or throttle/pitch/brake exits.');save(true);return true;
+}
+function applyFuelHoldInputs(){
+ const old=fuelHoldTargets(),v=$('fuelHoldSpeed').value,a=$('fuelHoldAltitude').value;
+ const cfg=setFuelHoldTargets(v===''||v==null?old.kt:v,a===''||a==null?old.ft:a);
+ if(cfg){$('fuelHoldSpeed').value=String(cfg.kt);$('fuelHoldAltitude').value=String(cfg.ft);}return cfg;
+}
+function updateFuelHoldUI(){
+ const s=spec(p.aircraft),available=fuelHoldAvailable(s),active=fuelHoldEnabled(),box=$('fuelHoldControls');
+ box.hidden=!available;
+ if(!available)return;
+ const cfg=fuelHoldTargets(),b=fuelHoldBounds(s),speed=$('fuelHoldSpeed'),alt=$('fuelHoldAltitude');
+ speed.min=String(b.min);speed.max=String(b.max);alt.min=String(b.minFt);alt.max=String(b.maxFt);
+ if(document.activeElement!==speed&&speed.value!==String(cfg.kt))speed.value=String(cfg.kt);
+ if(document.activeElement!==alt&&alt.value!==String(cfg.ft))alt.value=String(cfg.ft);
+ const toggle=$('fuelHoldToggle');toggle.classList.toggle('refuel-ready',active);toggle.ariaPressed=String(active);
+ toggle.textContent=active?'HOLD ON · M: OFF':'Enable hold (M)';
+ toggle.disabled=!active&&(agl()<30||p.speed<runwaySpd(s)*1.18||p.fuel<=1||!!p.runwayRequest||!!p.atc||!!p.carrierClearance);
+ const speedErr=Math.abs(p.speed*1.94384-cfg.kt),altErr=Math.abs(agl()*3.28084-cfg.ft),stable=active&&speedErr<2&&altErr<25;
+ $('fuelHoldStatus').textContent=active?(stable?'HOLDING TARGETS':'ADJUSTING · '+Math.round(speedErr)+' kt / '+Math.round(altErr)+' ft error')+(stable?' · steer manually':' · steer manually'):'Set targets, then M. Steer normally; W/S, pitch or Space returns to manual.';
+ $('fuelHoldStatus').classList.toggle('ready',stable);
+}
 function updateFlight(dt){p.prevAir={x:p.x,y:p.y,z:p.z};if(p.crashed){updatePlayerCrash(dt);return;}if(p.atc&&p.clearanceUntil<=p.time){clearPlayerClearance();if(p.atcStage==='departure'){p.atcStage='taxi';p.takeoffRoll=null;}else if(p.atcStage==='landing')p.atcStage='airborne';}advanceTaxiRoute();updateHoldingNavigation();let s=spec(p.aircraft),groundY=groundHeight(s);if(s.fixedGear)p.gear=true;
  if(p.autopilot){
-  if(manualFlightKeys.some(key=>keys.has(key)))stopAutopilot('Autopilot OFF — pilot input.');
-  else if(p.ground||s.road||p.autopilot.aircraft!==p.aircraft||p.fuel<=1||agl()<15||(!s.heli&&p.speed<runwaySpd(s)*1.06))stopAutopilot('Autopilot OFF — resume manual flight.');
+  const fuel=fuelHoldEnabled(),override=fuel?['KeyW','KeyS','ArrowUp','ArrowDown','Space']:manualFlightKeys;
+  if(override.some(key=>keys.has(key)))stopAutopilot(fuel?'Refuelling hold OFF — manual override.':'Autopilot OFF — pilot input.');
+  else if(p.ground||s.road||p.emergency||p.autopilot.aircraft!==p.aircraft||p.fuel<=1||agl()<15||(!s.heli&&p.speed<runwaySpd(s)*1.06)||(fuel&&(p.atc||p.runwayRequest||p.carrierClearance)))stopAutopilot(fuel?'Refuelling hold OFF — resume manual flight.':'Autopilot OFF — resume manual flight.');
  }
- const ap=p.autopilot;
+ const ap=p.autopilot,fuelHold=ap?.mode==='refuel';let holdSpeedBrake=0;
  if(ap){
   // Cruise only: never change the captured heading or altitude, follow a route, or land.
   // Normal thrust, fuel burn, lift and collision rules still apply.
@@ -1299,7 +1354,10 @@ function updateFlight(dt){p.prevAir={x:p.x,y:p.y,z:p.z};if(p.crashed){updatePlay
    p.throttle=clamp(desiredV>0?.54+desiredV/27:desiredV<0?.46+desiredV/21:.5,0,1);
   }else{
    const drag=flightDrag(s,p.speed)+overspeedDrag(s,p.speed);
-   p.throttle=clamp((drag+Math.sin(p.pitch)*2.2+(ap.speed-p.speed)*.6)/s.acc,0,1);
+   const requested=drag+Math.sin(p.pitch)*2.2+(ap.speed-p.speed)*(fuelHold?.88:.6);
+   p.throttle=clamp(requested/s.acc,0,1);
+   // Only the explicitly enabled refuelling hold may use the speed brake automatically.
+   if(fuelHold&&requested<0)holdSpeedBrake=clamp(-requested,0,Math.min(s.fastJet?19:s.jet?13:8,Math.max(0,p.speed-runwaySpd(s)*1.10)*.20));
   }
  }
 
@@ -1319,7 +1377,7 @@ function updateFlight(dt){p.prevAir={x:p.x,y:p.y,z:p.z};if(p.crashed){updatePlay
    let roll=p.ground?(runway?.40:1.1):0,overspeed=overspeedDrag(s,p.speed);
    // Optional pilot-controlled speed brake for the compact game world, never automatic flight assistance.
    const brakeForce=brake?(p.ground?(s.supersonic?27:10):s.supersonic||s.fastJet?Math.min(s.supersonic?24:19,Math.max(0,p.speed-stall*1.10)*.23):Math.min(s.jet?13:7,Math.max(0,p.speed-stall*1.10)*.20)):0;
-   let accel=s.acc*p.throttle*emergencyPower()-drag-roll-overspeed-brakeForce;
+   let accel=s.acc*p.throttle*emergencyPower()-drag-roll-overspeed-brakeForce-holdSpeedBrake;
    const takeoff=p.ground?(deck?carrierLaunchState(deck,s):takeoffState(runway,s)):null;
    if(p.ground&&takeoff&&accel>0){
     const target=vr*1.75,rollAccel=target*target/(2*takeoff.need)*1.10+.10;
@@ -1342,15 +1400,18 @@ function updateFlight(dt){p.prevAir={x:p.x,y:p.y,z:p.z};if(p.crashed){updatePlay
    }else{
      // Inertia, pitch, coordinated turns and a progressive stall. No automatic landing or braking.
      if(ap){
-      const desiredV=clamp((ap.altitude-p.y)*.55,-5,5);
-      const pitchTarget=Math.asin(clamp(desiredV/Math.max(1,p.speed*.48),-.20,.20));
+      const desiredV=fuelHold?clamp((ap.altitude-p.y)*.36,-10,10):clamp((ap.altitude-p.y)*.55,-5,5);
+      // Damp vertical motion and offset the game's bank-induced sink in fuel mode.
+      const liftRatio=p.speed/Math.max(1,stall),comp=fuelHold?Math.max(0,1-liftRatio)*15+Math.abs(p.bank)*Math.max(0,1.3-liftRatio)*6:0;
+      const command=fuelHold?clamp(desiredV+(desiredV-p.vy)*.55,-12,12)+comp:desiredV;
+      const pitchTarget=Math.asin(clamp(command/Math.max(1,p.speed*.48),fuelHold?-.26:-.20,fuelHold?.26:.20));
       p.pitch=lerp(p.pitch,pitchTarget,1-Math.exp(-dt*2.8));
      }else{
       p.pitch=clamp(p.pitch+pitchInput*dt*.34*s.turn,-.42,.37);
       if(!pitchInput)p.pitch=lerp(p.pitch,0,dt*.23);
      }
      p.bank=lerp(p.bank,-turn*.62,1-Math.exp(-dt*2.0));
-     p.hdg=ap?ap.heading:wrap(p.hdg+dt*(-p.bank*.69+rudder*.29)*s.turn);
+     p.hdg=ap&&!fuelHold?ap.heading:wrap(p.hdg+dt*(-p.bank*.69+rudder*.29)*s.turn);
      const liftRatio=p.speed/Math.max(1,stall),stallSink=Math.max(0,1-liftRatio)*15,
        bankSink=Math.abs(p.bank)*Math.max(0,1.3-liftRatio)*6;
      let targetV=p.speed*Math.sin(p.pitch)*.48-stallSink-bankSink;
@@ -1597,6 +1658,7 @@ function interact(){
 
 function padBusy(a,priority=false){return traffic.some(q=>(q.sp.heli&&q.padAirport===a.id&&!(priority&&q.phase==='heliapproach'&&q.y>18))||(q.y<18&&dist(q,a.helipad)<42));}
 function requestClearance(){
+ if(fuelHoldEnabled())stopAutopilot('Refuelling hold OFF — airport approach.');
  const deck=carrierAt(p.x,p.z)||((!p.ground&&p.mission?.militaryType==='naval'&&p.mission.phase==='deck')?carriers.find(c=>c.id===p.mission.carrierId&&dist(p,c)<3200):null)||(!p.ground&&p.x>5650?carriers.find(c=>dist(p,c)<1200):null);if(deck&&(spec(p.aircraft).fighter||spec(p.aircraft).heli)){clearPlayerClearance();p.carrierClearance=deck.id;if(p.ground&&!spec(p.aircraft).heli&&p.speed<2){p.x=deck.x;p.z=deck.z+deck.length*.43;p.hdg=0;p.speed=0;p.throttle=0;p.carrierRollStart=p.z;}radio(deck.id+' Deck: '+(p.ground?'deck launch approved':'landing approved')+'.');toast(p.ground?'Deck launch approved. Throttle up and rotate normally.':'Deck landing cleared. Gear down, slow and align with the deck.');return;}
  if(!p.ground&&p.refuel){p.refuel=null;toast('Refuelling cancelled for airport approach.');}
  const a=atcAirportForPlayer(),s=spec(p.aircraft),e=p.emergency,priority=!!e;
@@ -1706,8 +1768,8 @@ function showAirportPicker(mode='recovery'){
 }
 function showRecovery(){if(p.airCrash){toast('Aircraft falling — recovery available after impact.');return;}showAirportPicker('recovery');}
 function cycleCamera(){cameraMode=(cameraMode+1)%3;$('camera').textContent='Camera · '+['Chase','Cockpit','Overview'][cameraMode];toast(['Chase camera','Cockpit view','Overhead view'][cameraMode]);}
-function keyAction(code){if(code==='KeyU'){requestRefuel();return;}if(code==='KeyT'){connectRefuel();return;}if(code==='KeyV'){useFlare();return;}if(code==='KeyQ'){arcadePulse();return;}if(code==='KeyY'){requestGoAround();return;}if(code==='KeyB'){gateDoorToggle();return;}if(code==='KeyL'){cycleLamp();return;}if(code==='KeyH'){toggleAutopilot();return;}if(code==='KeyE')interact();if(code==='KeyX')toggleSiren();if(code==='KeyR')requestClearance();if(code==='KeyC')cycleCamera();if(code==='KeyG'){if(spec(p.aircraft).heli||spec(p.aircraft).road||spec(p.aircraft).fixedGear){toast('Landing gear is fixed on this vehicle.');return;}if(p.ground){toast('Landing gear must remain down on the ground.');return;}if(p.emergency?.kind==='gear'&&!p.emergency.mitigated){toast('Landing gear jammed. Hold J for backup extension.');return;}stopAutopilot();p.gear=!p.gear;toast(p.gear?'Landing gear lowered.':'Landing gear retracted.');}if(code==='KeyF'){if(spec(p.aircraft).heli||spec(p.aircraft).road){toast('This vehicle has no flaps.');return;}stopAutopilot();p.flaps=!p.flaps;toast(spec(p.aircraft).supersonic?(p.flaps?'Nose lowered · landing configuration.':'Nose raised · cruise configuration.'):(p.flaps?'Flaps extended — lower stall speed.':'Flaps retracted.'));}}
-window.addEventListener('keydown',e=>{if(e.target?.tagName==='SELECT')return;if(!controlKeys.has(e.code))return;e.preventDefault();if(e.code==='Escape'){if(menu)closeModal();else setPaused(!paused);return;}if(e.code==='KeyP'&&!e.repeat&&!menu){setPaused(!paused);return;}if(paused||menu)return;keys.add(e.code);if(!e.repeat)keyAction(e.code);});
+function keyAction(code){if(code==='KeyM'){toggleFuelHold();return;}if(code==='KeyU'){requestRefuel();return;}if(code==='KeyT'){connectRefuel();return;}if(code==='KeyV'){useFlare();return;}if(code==='KeyQ'){arcadePulse();return;}if(code==='KeyY'){requestGoAround();return;}if(code==='KeyB'){gateDoorToggle();return;}if(code==='KeyL'){cycleLamp();return;}if(code==='KeyH'){toggleAutopilot();return;}if(code==='KeyE')interact();if(code==='KeyX')toggleSiren();if(code==='KeyR')requestClearance();if(code==='KeyC')cycleCamera();if(code==='KeyG'){if(spec(p.aircraft).heli||spec(p.aircraft).road||spec(p.aircraft).fixedGear){toast('Landing gear is fixed on this vehicle.');return;}if(p.ground){toast('Landing gear must remain down on the ground.');return;}if(p.emergency?.kind==='gear'&&!p.emergency.mitigated){toast('Landing gear jammed. Hold J for backup extension.');return;}stopAutopilot();p.gear=!p.gear;toast(p.gear?'Landing gear lowered.':'Landing gear retracted.');}if(code==='KeyF'){if(spec(p.aircraft).heli||spec(p.aircraft).road){toast('This vehicle has no flaps.');return;}stopAutopilot();p.flaps=!p.flaps;toast(spec(p.aircraft).supersonic?(p.flaps?'Nose lowered · landing configuration.':'Nose raised · cruise configuration.'):(p.flaps?'Flaps extended — lower stall speed.':'Flaps retracted.'));}}
+window.addEventListener('keydown',e=>{if(['SELECT','INPUT','TEXTAREA'].includes(e.target?.tagName))return;if(!controlKeys.has(e.code))return;e.preventDefault();if(e.code==='Escape'){if(menu)closeModal();else setPaused(!paused);return;}if(e.code==='KeyP'&&!e.repeat&&!menu){setPaused(!paused);return;}if(paused||menu)return;keys.add(e.code);if(!e.repeat)keyAction(e.code);});
 window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>{keys.clear();p.rescueHold=false;});document.querySelectorAll('[data-key]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);});for(let ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(b.dataset.key));});
 $('action').onclick=interact;$('action').addEventListener('pointerdown',e=>{let status=p.mission?.kind==='military'?militaryStatus():phaseStatus();if(status?.ready&&status.duration){p.rescueHold=true;$('action').setPointerCapture(e.pointerId);}});for(const event of ['pointerup','pointercancel','lostpointercapture'])$('action').addEventListener(event,()=>p.rescueHold=false);
 $('faultMayday').onclick=requestClearance;
@@ -1747,10 +1809,10 @@ function ui(){updateTimeHUD();updateMilitaryMarker();updateMilitaryExtras();upda
  opEl.textContent=text;$('radioButton').textContent=place?'Queued · waiting for clearance':(s0.road?'Contact ground (R)':s0.heli?'Request helipad (R)':p.ground?stage==='arrived'||stage==='taxi-in'?'Request gate (R)':stage==='taxi'?'Taxi to hold point · auto queue':'Contact ground / tower (R)':'Request landing (R)');
  let a=nearestAirport(),atcA=atcAirportForPlayer(),s=spec(p.aircraft),r=selectedRunway(atcA),busy=runwayBusy(r,null,true),h=(Math.round(p.hdg/rad+360)%360)||360;let alt=Math.round(agl()*3.28084);$('airport').textContent=a.name.toUpperCase();$('clearance').textContent=s.road?'GROUND CONTROL':s.heli?'HELIPAD H1 · '+(padBusy(a)?'OCCUPIED':'CLEAR'):'RWY '+(queue?.runway===r.id?runwayDirectionFor(r,queue.dir):p.atc&&p.clearanceRunway===r.id?runwayDirectionFor(r,p.clearanceDirection):runwayDirection(r))+' · '+(runwayIncident(r)?'CLOSED · SOS':busy?'OCCUPIED':'CLEAR');$('clearance').classList.toggle('hold',s.road?false:s.heli?padBusy(a):busy);$('cash').textContent=fmt(p.cash);$('planeName').textContent=s.name;$('role').textContent=s.role;$('throttle').textContent=Math.round(p.throttle*100)+'%';$('throttleBar').style.width=(p.throttle*100)+'%';$('fuel').textContent=Math.round(p.fuel)+'%';$('fuelBar').style.width=p.fuel+'%';$('gear').textContent=s.road?'FIRE ENGINE':s.heli?'FIXED SKIDS':s.fixedGear?'FIXED GEAR':p.gear?'GEAR DOWN':'GEAR UP';$('flightStatus').textContent=p.crashed?'DAMAGED':p.ground?'ON GROUND':p.flaps?(s.supersonic?'NOSE DOWN':'FLAPS DOWN'):'AIRBORNE';$('speedLabel').textContent=s.road?'GROUND SPEED':'AIRSPEED';$('speedUnit').textContent=s.road?' KM/H':s.supersonic?' KT · M '+(Math.abs(p.speed)/343).toFixed(2):' KTS';$('speed').textContent=Math.round(Math.abs(p.speed)*(s.road?3.6:1.94384));$('altitude').textContent=alt;$('heading').textContent=String(h).padStart(3,'0')+'°';$('compass').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8];$('vspeed').textContent=Math.round(p.vy*196.85/10)*10;$('location').textContent=a.id+' · '+(p.ground?'GROUND':'EN ROUTE');$('heliHint').textContent=s.road?'Truck: W/S throttle · arrows steer · Space brakes.':s.heli?'Heli: 46–54% hover · ↑ moves forward · Space descends.':s.supersonic?'Concorde: F nose / approach config · Space speed brake.':playerFixed()&&!p.ground?'Space: in-flight speed brake.':'';
  const apButton=$('autopilot'),ap=p.autopilot;apButton.disabled=(!ap&&(s.road||p.ground||p.crashed||!!p.emergency));apButton.classList.toggle('engaged',!!ap);apButton.ariaPressed=String(!!ap);
- apButton.textContent=ap?'AP ON · '+String((Math.round(ap.heading/rad+360)%360)||360).padStart(3,'0')+'° · '+Math.round((ap.altitude-groundHeight(s))*3.28084)+' ft':s.road?'Autopilot unavailable':p.ground?'Autopilot · airborne only':'Autopilot OFF (H)';
+ apButton.textContent=fuelHoldEnabled()?'REFUEL HOLD ON · M/H: OFF':ap?'AP ON · '+String((Math.round(ap.heading/rad+360)%360)||360).padStart(3,'0')+'° · '+Math.round((ap.altitude-groundHeight(s))*3.28084)+' ft':s.road?'Autopilot unavailable':p.ground?'Autopilot · airborne only':'Autopilot OFF (H)';
  const fault=flightEmergencyStatus();$('onboardEmergency').hidden=!fault;
  if(fault){$('faultTitle').textContent=fault.title;$('faultText').textContent=fault.text;$('faultAction').textContent='Hold J · '+fault.action;$('faultAction').disabled=!fault.ready;$('faultFill').style.width=(fault.duration?clamp(fault.progress/fault.duration,0,1)*100:0)+'%';$('faultProgress').textContent=fault.duration?Math.floor(fault.progress)+' / '+fault.duration+' s':'';$('faultMayday').textContent=p.emergency.declared?'Mayday declared · request clearance (R)':'Declare MAYDAY (R)';}
- const guide=$('flightGuide');if(s.road)guide.textContent='GROUND RESPONSE · '+Math.round(p.speed*3.6)+' km/h'+(sirenOn?' · SIREN ON':'');else if(s.heli)guide.textContent='LIFT · '+(p.throttle>.54?'CLIMB':p.throttle<.46?'DESCEND':'HOVER POWER');else if(p.ground)guide.textContent=run?('RUNWAY ROLL · '+Math.round(run.distance)+' / '+Math.round(run.need)+' m · '+(run.ready?'ROTATE':'CONTINUE ROLL')):(p.speed<2?p.landingRating:'')||('ROTATE '+Math.round(rotationSpeed(s)*1.94384)+' KT · '+(s.supersonic?(p.flaps?'NOSE LOWERED':'F: TAKEOFF CONFIG'):(p.flaps?'FLAPS SET':'F: TAKEOFF FLAPS')));else guide.textContent='APPROACH '+Math.round(approachSpeed(s)*1.94384)+' KT · STALL '+Math.round(runwaySpd(s)*1.94384)+' KT';
+ const guide=$('flightGuide');if(fuelHoldEnabled()){const cfg=fuelHoldTargets();guide.textContent='REFUEL HOLD · '+cfg.kt+' KT · '+cfg.ft.toLocaleString()+' FT · MANUAL STEER';}else if(s.road)guide.textContent='GROUND RESPONSE · '+Math.round(p.speed*3.6)+' km/h'+(sirenOn?' · SIREN ON':'');else if(s.heli)guide.textContent='LIFT · '+(p.throttle>.54?'CLIMB':p.throttle<.46?'DESCEND':'HOVER POWER');else if(p.ground)guide.textContent=run?('RUNWAY ROLL · '+Math.round(run.distance)+' / '+Math.round(run.need)+' m · '+(run.ready?'ROTATE':'CONTINUE ROLL')):(p.speed<2?p.landingRating:'')||('ROTATE '+Math.round(rotationSpeed(s)*1.94384)+' KT · '+(s.supersonic?(p.flaps?'NOSE LOWERED':'F: TAKEOFF CONFIG'):(p.flaps?'FLAPS SET':'F: TAKEOFF FLAPS')));else guide.textContent='APPROACH '+Math.round(approachSpeed(s)*1.94384)+' KT · STALL '+Math.round(runwaySpd(s)*1.94384)+' KT';
  $('dispatch').textContent='SOS dispatch · '+p.incidents.length;
  const active=r,local=runwayLocal(active,p.x,p.z),align=runwayHeadingError(active,p.hdg)/rad;
  let approachDist=Math.max(20,Math.abs(local.z)-active.length/2),desiredAlt=Math.tan(3*rad)*approachDist,glide=agl()-desiredAlt;
@@ -1849,7 +1911,7 @@ function fuelFlightAdvice(){
  if(p.speed<lim.min)return 'INCREASE TO '+kt(lim.min)+' KT';
  if(Math.abs(p.vy)>12||Math.abs(p.bank)>.45)return 'LEVEL OUT AND FLY STEADILY';
  if(Math.abs(p.x)>10000||Math.abs(p.z)>10000)return 'TURN BACK TOWARD THE REGION';
- return 'HOLD STEADY · '+kt(lim.min)+'–'+kt(lim.max)+' KT';
+ return fuelHoldEnabled()?'REFUEL HOLD · '+fuelHoldTargets().kt+' KT / '+fuelHoldTargets().ft+' FT — STEER MANUALLY':'HOLD STEADY · '+kt(lim.min)+'–'+kt(lim.max)+' KT · M: SPEED/ALT HOLD';
 }
 function refuelStatus(){
  const q=activeTanker(),t=refuelTarget();if(!q||!t)return null;
@@ -1858,7 +1920,7 @@ function refuelStatus(){
  let advice=fuelFlightAdvice();
  if(ready)advice='Press T to connect — keep a safe gap.';
  else if(connected)advice=holding?'Maintain steady flight.':'Rejoin the green zone before the connection releases.';
- else if(advice.startsWith('HOLD STEADY')&&distance<550)advice='Keep flying steadily. The tanker is matching your position.';
+ else if((advice.startsWith('HOLD STEADY')||advice.startsWith('REFUEL HOLD'))&&distance<550)advice='Keep flying steadily. The tanker is matching your position.';
  return {ready,holding,q,t,distance,altError,speedError,angle,safe,state,advice,text:q.call+' · '+state+' · '+(distance>1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m')+' to join · '+advice};
 }
 function setFuelConnection(state,connected){
@@ -1964,6 +2026,7 @@ const fuelBoom=new T.Mesh(new T.CylinderGeometry(.32,.32,1,8),new T.MeshBasicMat
 const fuelRing=new T.Mesh(new T.TorusGeometry(62,1.1,7,48),new T.MeshBasicMaterial({color:0x57ffd4,transparent:true,opacity:.78}));scene.add(fuelRing);fuelRing.visible=false;
 function tickMilitaryEffects(dt){for(const effect of flareFx){effect.life-=dt;effect.mesh.position.x+=effect.vx*dt;effect.mesh.position.y+=effect.vy*dt;effect.mesh.position.z+=effect.vz*dt;}for(const e of pulseFx)e.life-=dt;for(const list of [flareFx,pulseFx])for(let i=list.length-1;i>=0;i--)if(list[i].life<=0){scene.remove(list[i].mesh);list[i].mesh.geometry.dispose();list[i].mesh.material.dispose();list.splice(i,1);}}
 function updateMilitaryExtras(){
+ updateFuelHoldUI();
  const s=spec(p.aircraft),m=p.mission,r=refuelStatus(),support=m?.militaryType==='tanker'&&m.phase==='support',show=!p.crashed&&!p.ground&&(receiverCompatible(s)||s.refuelTanker);
  if(m?.contact&&['intercept','escort','engage','support'].includes(m.phase)&&!p.crashed)renderContact(m);else hideContact();
  $('refuelPanel').hidden=!show;$('refuelCall').hidden=!!s.refuelTanker;$('refuelCall').textContent=p.refuel?'Cancel rendezvous (U)':'Call AI tanker (U)';
@@ -1983,6 +2046,9 @@ function updateMilitaryExtras(){
  fuelBoom.visible=!!((r||support)&&connected&&holding);if(fuelBoom.visible){const tanker=support?p:r.q,receiver=support?m.contact:p,tail=behind(tanker,15);setBeam(fuelBoom,tail,receiver);}
 }
 $('waitInspect').onclick=beginWaitingInspection;$('waitAlternate').onclick=changeQueuedRunway;
+$('fuelHoldToggle').onclick=()=>{if(!fuelHoldEnabled())applyFuelHoldInputs();toggleFuelHold();};
+$('fuelHoldApply').onclick=applyFuelHoldInputs;$('fuelHoldCurrent').onclick=()=>{const cfg=useCurrentFuelTargets();if(cfg){$('fuelHoldSpeed').value=String(cfg.kt);$('fuelHoldAltitude').value=String(cfg.ft);}};
+for(const id of ['fuelHoldSpeed','fuelHoldAltitude']){$(id).addEventListener('change',applyFuelHoldInputs);$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyFuelHoldInputs();$(id).blur();}});}
 $('refuelCall').onclick=requestRefuel;$('refuelConnect').onclick=connectRefuel;$('flareButton').onclick=useFlare;$('pulseButton').onclick=arcadePulse;
 let prev=performance.now();camera.position.set(p.x,p.y+18,p.z+45);aiUpdate(0);incidentUpdate(0);drawPlayer(1);updateLighting();updateGates(1);updateRescueFx();$('camera').textContent='Camera · '+['Chase','Cockpit','Overview'][cameraMode];ui();if(firstSpawnPending)showAirportPicker('new');else if(p.crashed&&!p.airCrash)showRecovery();else toast('Saved flight restored.');function frame(now){requestAnimationFrame(frame);let dt=Math.min(.6,(now-prev)/1000);prev=now;if(!paused){clock+=dt;p.time+=dt;advanceWorldTime(dt);autosave+=dt;toastTime-=dt;for(let remain=dt;remain>0;){let step=Math.min(.035,remain);updateFlight(step);tickFlightEmergency(step);aiUpdate(step);tickRescue(step);tickRefuel(step);tickMilitary(step);tickWaitingOps(step);remain-=step;}incidentUpdate(dt);tickMilitaryEffects(dt);updateRescueFx();updateGates(dt);clouds.position.x=Math.sin(clock*.012)*70;oceanRipples.position.z=Math.sin(clock*.12)*8;drawPlayer(dt);if(autosave>15){save(true);autosave=0;}}else drawPlayer(dt);updateLighting();uiTimer+=dt;if(uiTimer>.12){uiTimer=0;ui();}renderer.render(scene,camera);}
 requestAnimationFrame(frame);
