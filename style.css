@@ -35,3 +35,5 @@
 .go-around{width:100%;margin:5px 0 2px;color:#ffdea0;border-color:#caa35f80}.go-around[hidden]{display:none}
 
 .legend .mil-ai{background:#b7b5ff}.military-banner{background:linear-gradient(115deg,#313e39,#202d32);border:1px solid #8ba99b55;border-radius:10px;padding:14px 16px;margin-bottom:10px;color:#d1e7d8}.military-banner strong{font-size:15px;letter-spacing:1.5px}.military-banner p{margin:5px 0 0;color:#a9c4b6;font-size:12px}.mil-tag{background:#66727544!important;color:#d1cef9!important;border-color:#b3afff55!important}.military-job{border-left:3px solid #9692d9}.military-spawn{border-color:#a3a3dc88!important}.military-spawn .spawn-code{color:#d6d1ff}.tabs{flex-wrap:wrap}
+
+.military-air{border-color:#457b82;background:linear-gradient(130deg,#153742ee,#14252fee)}.military-air p{font-size:11px;line-height:1.45;color:#c6e8e7;margin:6px 0}.military-air button{margin-top:5px;width:100%;font-size:11px}.military-air[hidden],.military-air button[hidden]{display:none!important}

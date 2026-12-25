@@ -1,4 +1,4 @@
-# AirWorks V4.2
+# AirWorks V4.3
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -123,3 +123,17 @@ The original Concorde remains both the fastest and most expensive aircraft. Mode
 At Falcon, open **Airport services → Military**. Use **Fleet** to acquire a compatible aircraft. Assignments include four-ring flight training, three-sector air patrol (press E to report each sector), airborne radar survey (hold E to scan each sector), and humanitarian relief airlift to civilian airports (use doors and cargo loading/unloading at stands). Fly the purple radar markers while meeting displayed altitude and speed ranges, then return to Falcon and file your report for training, patrol or survey. The game saves active military assignments, checkpoint progress, owned vehicles and completed assignments. AI military traffic travels between Falcon and the other airports.
 
 These are fictional, non-combat military aviation operations; no weapons or combat missions are included in this update.
+
+## Air operations and overseas expansion (V4.3)
+
+The sixth airport, **Oceanic International (OCE)**, is on a separate offshore island. The sea has a separate blue surface and visible ripples; open-water touchdowns cause a crash. All 22 flying aircraft can accept an international aircraft ferry contract to or from OCE, even if they have no passenger or freight capacity. Passenger and freight aircraft can also accept international transport contracts. Ground rescue vehicles remain ground-only.
+
+Military dispatch at Falcon now includes:
+- **Hostile aircraft interception:** approach a moving fictional contact, hold E for three seconds to verify its generated QG radio code, then maintain formation until the escort is completed. Return to Falcon.
+- **Drone interception and target range:** verify each fictional unmanned target, then press Q for an arcade pulse while in the displayed game contact range. Three targets and a finite charge supply; V releases visible flares during simulated warnings. This is abstract arcade gameplay, not real aircraft weapons or operational procedures.
+- **International military escort:** rendezvous with and escort a friendly transport headed toward OCE.
+- **Aerial refuelling qualification:** fly a compatible military fixed-wing receiver, press U to call a tanker, manually approach the green rendezvous ring, then press T to connect. Fuel transfers gradually and disconnects if formation is lost. Press U to cancel or T to disconnect. Receive 25% fuel for the qualification before returning.
+- **Tanker support:** purchase the flyable KC-46 Pegasus ($11,500), accept the assignment, and fly steadily while the AI receiver joins. Press T when the receiver is ready; transfer at least 30% and return. Aircraft lose the fuel they transfer.
+- **Naval aviation qualification:** two offshore stationary carrier decks (CV-01 Vanguard and CV-02 Horizon). Fly a fighter or military helicopter, use R near the carrier, land and stop. E logs the landing. For fighters, R while stopped on deck positions the aircraft for a simplified launch run; manually accelerate and rotate. Return to Falcon for payment.
+
+The fleet now has 23 vehicles and 46 randomized AI traffic roles, including two tanker racetracks. Active contracts, fuel and progress are saved; after reload the fuel connection must be established again. Carriers are static arcade decks rather than full naval simulations. All specifications, radio codes, weapons effects and mission mechanics are stylized fictional game abstractions.
