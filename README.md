@@ -1,4 +1,4 @@
-# AirWorks V4.1
+# AirWorks V4.2
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -27,18 +27,19 @@ Click **SOS dispatch** next to the radar, or access it through Airport services.
 
 After completing SOS fieldwork, stop at **any airport** and hold E to hand over survivors or submit the report. The radar suggests the nearest available airport, but you can choose another. Refilling firefighting water is also allowed at any airport. Runway wrecks must still be towed to their local recovery bay, and ordinary passenger/cargo contracts retain their specified destinations. Existing saved SOS missions automatically use the flexible return rules.
 
-The fleet has sixteen vehicles, including the free fire engine. Progress, incident states and current rescue stage are stored in browser-local saves; V1 progress migrates automatically.
+The fleet has 22 vehicles, including the free fire engine. Progress, incident states and current rescue stage are stored in browser-local saves; V1 progress migrates automatically.
 
 Three.js is MIT licensed; the copyright header and license are retained.
 
 
 ## Multiple runways
 
-Ten independently operable strips across the existing four airports:
+Twelve independently operable strips across five airports:
 - Northport International: 36R/18L, 36L/18R, 06/24.
 - Seabreeze Coastal: 36R/18L, 36L/18R.
 - Westfield Regional: 36R/18L, 36L/18R, 06/24.
 - Mountain Ridge: 36R/18L, 36L/18R.
+- Falcon Air Base: 36R/18L, 36L/18R.
 
 Choose the runway in the ATC panel and press R for clearance. When stopped at an airport, open **Airport services → Runways** and select a direction to assign a taxi route to the corresponding hold point. This does not teleport the aircraft. Connected taxiways, directional runway markings, threshold lights and approach indicators work for each strip. A runway emergency closes the specific affected runway; other strips can continue operating. AI traffic selects available runways, approaches, lands, taxis to the apron, then taxis back to its assigned departure runway. The player remains fully manual.
 
@@ -50,11 +51,11 @@ ATC distinguishes fixed-wing aircraft, helicopters and ground vehicles. Helicopt
 
 ## Airport spawning
 
-New games start with an airport chooser: Northport, Seabreeze, Westfield or Mountain Ridge. An existing saved flight resumes directly without moving the aircraft. The **Spawn / Recovery** button opens the airport chooser at any time; moving or recovering keeps the current aircraft, owned fleet, money and world incidents, but cancels active contracts and onboard faults (as the original recovery feature did). Planes spawn at a free gate or remote stand when available, otherwise a parking apron; helicopters use H1 (or the apron when occupied); rescue trucks spawn on the service apron. Restarting through Maintenance requires confirmation and also opens the chooser.
+New games start with an airport chooser: Northport, Seabreeze, Westfield, Mountain Ridge or Falcon Air Base. An existing saved flight resumes directly without moving the aircraft. The **Spawn / Recovery** button opens the airport chooser at any time; moving or recovering keeps the current aircraft, owned fleet, money and world incidents, but cancels active contracts and onboard faults (as the original recovery feature did). Planes spawn at a free gate or remote stand when available, otherwise a parking apron; helicopters use H1 (or the apron when occupied); rescue trucks spawn on the service apron. Restarting through Maintenance requires confirmation and also opens the chooser.
 
 ## Expanded AI traffic
 
-32 AI vehicles are assigned roles from shuffled decks containing every fleet vehicle, ensuring all sixteen models appear with random assignments. Passenger, general aviation, cargo, medical, maritime rescue, search/relief, firefighting and airport ground recovery can all operate. Fixed-wing traffic uses the ten runways and reserved parking stands; helicopters fly separate arrivals and departures at H1, hold or divert when a pad is unavailable, and ground rescue vehicles patrol airport service lanes or travel to a runway incident. Specialist aircraft can make advisory passes near compatible SOS calls without claiming or completing a player's emergency. Radar distinguishes planes, helicopters and ground units; ATC shows nearby callsigns and roles. Existing SOS, Mayday and airport-spawn systems remain available.
+44 AI vehicles are assigned roles from shuffled decks containing every fleet vehicle, ensuring all 22 models appear with random assignments. Passenger, general aviation, cargo, medical, maritime rescue, search/relief, firefighting and airport ground recovery can all operate. Fixed-wing traffic uses the twelve runways and reserved parking stands; helicopters fly separate arrivals and departures at H1, hold or divert when a pad is unavailable, and ground rescue vehicles patrol airport service lanes or travel to a runway incident. Specialist aircraft can make advisory passes near compatible SOS calls without claiming or completing a player's emergency. Radar distinguishes planes, helicopters and ground units; ATC shows nearby callsigns and roles. Existing SOS, Mayday and airport-spawn systems remain available.
 
 ## Fire engine recovery navigation
 
@@ -69,14 +70,14 @@ The original fleet IDs and purchases are preserved. The models now depict styliz
 
 ## Concorde (V3.8)
 
-The Aérospatiale–BAC Concorde costs $25,000, the most expensive vehicle in AirWorks. Its capped game speed is 600 m/s (2,160 km/h; approximately 1,166 kt), faster than every other vehicle. It has 100 passenger seats, premium passenger role, four engines, delta wings and an animated droop nose. It burns more fuel and requires more room to turn and slow down than standard jets. Two Concordes also appear in the randomized 32-vehicle AI fleet.
+The Aérospatiale–BAC Concorde costs $25,000, the most expensive vehicle in AirWorks. Its capped game speed is 600 m/s (2,160 km/h; approximately 1,166 kt), faster than every other vehicle. It has 100 passenger seats, premium passenger role, four engines, delta wings and an animated droop nose. It burns more fuel and requires more room to turn and slow down than standard jets. Two Concordes also appear in the randomized 44-vehicle AI fleet.
 
 F toggles the simulated low-speed nose/landing configuration; G controls the gear. Clean configuration permits supersonic speed. Space is a manually controlled in-flight speed brake on Concorde and a stronger wheel brake on the ground. These controls, the approximate Mach readout (speed divided by 343 m/s), specifications, price and model geometry are intentionally game-balanced, not actual Concorde operating procedures or engineering data. Use the normal runway and landing guides. Existing saves and purchases remain compatible.
 
 
 ## Operational ATC and terminals (V3.9)
 
-Each airport has four numbered terminal gates (A1–A4) and four remote stands (S1–S4), for 32 stands total. A moving airbridge connects at a terminal gate when a parked jet opens its door. Gate lights show occupancy or your assigned stand. B opens/closes the aircraft door while stopped on a free stand; the door must be closed before taxiing. New scheduled fixed-wing passenger and cargo contracts require opening the door and pressing E to load at the origin, then parking at a destination stand and opening the door and pressing E to unload. Existing saved contracts and SOS handovers keep their original workflow.
+Each civilian airport has four terminal gates (A1–A4) and four remote stands (S1–S4). Falcon Air Base has eight military stands (M1–M8), for 40 stands total. A moving airbridge connects at a terminal gate when a parked jet opens its door. Gate lights show occupancy or your assigned stand. B opens/closes the aircraft door while stopped on a free stand; the door must be closed before taxiing. New scheduled fixed-wing passenger and cargo contracts require opening the door and pressing E to load at the origin, then parking at a destination stand and opening the door and pressing E to unload. Existing saved contracts and SOS handovers keep their original workflow.
 
 1. At your gate, press R to request a taxi route. Follow the waypoints on the local airport radar at low throttle, using arrows or A/D to steer and Space to brake. Select another runway/direction in Airport services → Runways if necessary.
 2. Stop at the hold point. Tower automatically queues your aircraft and grants takeoff clearance when it is your turn. A busy or closed runway returns HOLD SHORT with a queue position; no further R presses are needed. Clearance reserves that runway and direction so AI cannot enter it.
@@ -103,3 +104,22 @@ When an arrival request is queued, the radar automatically zooms to a marked rac
 When cleared, the amber holding route disappears and a green final-join waypoint takes over if needed. Continue to the runway manually. The queue remains assigned even if you overshoot the airport; aircraft farther than 7.8 game-kilometres cannot reserve a strip, allowing nearby traffic to proceed. The queue position and holding waypoint survive saves.
 
 If you miss or approach too fast after clearance, press Y or select **Go around** in ATC. This releases the runway, acknowledges your new holding request, and allows at least 20 game seconds before a new clearance can be issued. You must turn, increase altitude if necessary, slow down and steer onto the circuit yourself. Existing straight-ahead autopilot behavior is unchanged. These are stylized game mechanics, not instructions for operating real aircraft.
+
+
+## Military aviation (V4.2)
+
+Falcon Air Base (FAL) is the fifth airport, with a 1,950 m main runway, a second parallel runway, eight marked military stands, operations headquarters, hangars, shelters, radar installation, helipad and a recovery bay. Runways, ground routes, ATC clearance queues and holding circuits operate as at the other airports. Civilian aircraft can land there and use ordinary airport services.
+
+The military inventory includes six new flyable aircraft, plus the existing C-130 Hercules:
+- T-6 Texan II ($1,200), an affordable military trainer.
+- F/A-18 Hornet ($10,900), twin-engine fighter jet.
+- F-35 Lightning II ($17,900), single-engine fast jet.
+- C-17 Globemaster III ($10,500), heavy airlifter with animated loading ramp.
+- E-3 Sentry ($9,800), four-engine survey aircraft with animated radar dome.
+- UH-60 Black Hawk ($3,500), utility helicopter compatible with rescue and transport assignments.
+
+The original Concorde remains both the fastest and most expensive aircraft. Model geometry, speeds, prices and other specifications are stylized game approximations. The two fighter jets use stronger acceleration, speed brakes, cockpit canopies and engines; flight remains fully manual with the same takeoff roll rules.
+
+At Falcon, open **Airport services → Military**. Use **Fleet** to acquire a compatible aircraft. Assignments include four-ring flight training, three-sector air patrol (press E to report each sector), airborne radar survey (hold E to scan each sector), and humanitarian relief airlift to civilian airports (use doors and cargo loading/unloading at stands). Fly the purple radar markers while meeting displayed altitude and speed ranges, then return to Falcon and file your report for training, patrol or survey. The game saves active military assignments, checkpoint progress, owned vehicles and completed assignments. AI military traffic travels between Falcon and the other airports.
+
+These are fictional, non-combat military aviation operations; no weapons or combat missions are included in this update.

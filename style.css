@@ -33,3 +33,5 @@
 .approach.holding,.approach.joining{white-space:pre-line;line-height:1.55;min-width:300px;max-width:54vw;box-shadow:0 4px 20px #07192780;pointer-events:none}.approach.holding{color:#ffe5b0;border-color:#f4c26c;background:#392d1eea}.approach.joining{color:#d4ffec;border-color:#76e6bc;background:#12392dea}@media(max-width:760px){.approach.holding,.approach.joining{top:88px;font-size:9px;min-width:0;width:48vw;max-width:48vw;padding:6px}}
 
 .go-around{width:100%;margin:5px 0 2px;color:#ffdea0;border-color:#caa35f80}.go-around[hidden]{display:none}
+
+.legend .mil-ai{background:#b7b5ff}.military-banner{background:linear-gradient(115deg,#313e39,#202d32);border:1px solid #8ba99b55;border-radius:10px;padding:14px 16px;margin-bottom:10px;color:#d1e7d8}.military-banner strong{font-size:15px;letter-spacing:1.5px}.military-banner p{margin:5px 0 0;color:#a9c4b6;font-size:12px}.mil-tag{background:#66727544!important;color:#d1cef9!important;border-color:#b3afff55!important}.military-job{border-left:3px solid #9692d9}.military-spawn{border-color:#a3a3dc88!important}.military-spawn .spawn-code{color:#d6d1ff}.tabs{flex-wrap:wrap}
