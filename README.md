@@ -1,11 +1,11 @@
-# AirWorks V4.0
+# AirWorks V4.1
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
 ## Flight and ground controls
 
 - **W/S** increase/decrease throttle. **↓/↑** pull up/push down; **←/→** bank or steer. **A/D** yaw/rudder.
-- **Space** wheel brakes (helicopters: slow and descend).
+- **Space** wheel brakes on the ground / speed brakes in fixed-wing flight (helicopters: slow and descend).
 - **F** flaps: lower takeoff and approach speeds. **G** landing gear. **C** camera.
 - **E** interact. Hold E for timed rescue stages, and tap E to release water or supplies.
 - **R** request ATC clearance or declare Mayday during an onboard emergency. **J** (hold) performs the current emergency checklist or final report. **X** emergency beacon (fire engine: audible siren).
@@ -90,7 +90,16 @@ AI also taxis to departure thresholds, rolls along most of the runway, and occup
 ## Automatic runway queues (V4.0)
 
 - A single R request at a gate assigns a taxi route; reaching the hold point automatically enters the departure queue. If the runway is clear, clearance is immediate.
-- In flight, request landing once with R. Tower queues arrivals when necessary and issues clearance automatically when the runway becomes available. Fly a manual holding pattern until cleared.
+- In flight, request landing once with R. Tower queues arrivals when necessary and issues clearance automatically when the runway becomes available. Follow the displayed amber holding route manually until cleared.
 - The ATC panel shows queue position, number of waiting aircraft ahead, and whether the runway is busy or closed. The runway selector shows the pending request count per strip. Repeated R presses retain your existing place.
 - AI departure and arrival requests share a FIFO queue on each runway. Mayday arrivals move to the front, but must still wait for physical runway traffic to clear. A closed runway remains unavailable until recovered.
 - Cancel a waiting request with the ATC button or choose a different runway. A pending player request is saved, but AI traffic is regenerated when loading a save. Helicopter and ground-control procedures remain separate. ATC does not fly the plane, auto-brake, steer, or initiate takeoff/landing.
+
+
+## Guided holding patterns and go-arounds (V4.1)
+
+When an arrival request is queued, the radar automatically zooms to a marked racetrack circuit beside the selected airport. It chooses a reachable entry waypoint, checks the route against the map boundary and other runway surfaces, and scales turn radius to the aircraft. The amber HUD displays the next bearing, turn direction, distance, target speed and target altitude. Keep the runway clear until the tower issues clearance. If you approach too fast, reduce throttle with S and hold Space for the manual in-flight speed brake; release it once near the target speed.
+
+When cleared, the amber holding route disappears and a green final-join waypoint takes over if needed. Continue to the runway manually. The queue remains assigned even if you overshoot the airport; aircraft farther than 7.8 game-kilometres cannot reserve a strip, allowing nearby traffic to proceed. The queue position and holding waypoint survive saves.
+
+If you miss or approach too fast after clearance, press Y or select **Go around** in ATC. This releases the runway, acknowledges your new holding request, and allows at least 20 game seconds before a new clearance can be issued. You must turn, increase altitude if necessary, slow down and steer onto the circuit yourself. Existing straight-ahead autopilot behavior is unchanged. These are stylized game mechanics, not instructions for operating real aircraft.
