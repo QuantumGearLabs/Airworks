@@ -60,3 +60,6 @@
 
 /* Carrier airport / emergency operations */
 #maydayButton,#carrierMayday{background:#711f25;border:1px solid #ff6969;color:#fff1f1;font-weight:800}#carrierMayday,#carrierPark,#maydayButton{grid-column:1/-1}#carrierMayday[hidden],#carrierPark[hidden],#maydayButton[hidden]{display:none!important}
+
+/* V5.0 harbor engineering */
+.shipyard-panel{margin-top:9px;padding:8px;background:#122d3c;border:1px solid #5d8790;border-radius:6px}.shipyard-panel[hidden],.shipyard-panel button[hidden]{display:none!important}.shipyard-title{letter-spacing:.12em;color:#b7dfea;font-size:9px;font-weight:800}.shipyard-status{font-size:11px;color:#ffe0a1;font-weight:700;line-height:1.35;margin:5px 0 7px}.shipyard-panel .line{margin:6px 0 3px;font-size:10px}.shipyard-panel .bar{height:4px;background:#254352}.shipyard-panel .bar i{background:#60d1c2}.shipyard-panel #shipHullFill{background:#82aef0}.shipyard-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}.shipyard-actions button{font-size:10px;margin:0;padding:7px 4px}.shipyard-actions #shipyardRequest,.shipyard-actions #shipyardDock,.shipyard-actions #shipyardDepart,.shipyard-actions #shipyardStop,.shipyard-actions #shipyardAir{grid-column:1/-1}.shipyard-actions #shipyardDock,.shipyard-actions #shipyardDepart{background:#145a62;color:#effdf8;border-color:#6bc7be}.shipyard-actions #shipyardCancel{grid-column:1/-1}

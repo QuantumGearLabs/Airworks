@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id), clamp=(n,a,b)=>Math.min(b,Math.max(a,n)
 const airports=[{id:'NPT',name:'Northport International',x:0,z:0,runway:1700,kind:'International hub'},{id:'SBR',name:'Seabreeze Coastal',x:4900,z:-2800,runway:1350,kind:'Island connections'},{id:'WFR',name:'Westfield Regional',x:-4700,z:-4000,runway:1250,kind:'Regional airport'},{id:'MTN',name:'Mountain Ridge',x:-2900,z:4800,runway:1500,kind:'Cargo & rescue base'},{id:'FAL',name:'Falcon Air Base',x:2900,z:4700,runway:1950,kind:'Military aviation & training',military:true},{id:'OCE',name:'Oceanic International',x:8900,z:-5000,runway:1900,kind:'Overseas island airport',international:true}];
 const island={x:8900,z:-5000,w:3700,d:3400};
 const DECK_Y=20,HANGAR_Y=3,LIFT_RATE=2.5,SHIP_MAX=11,SHIP_CRUISE=5.5;
+const shipyard={id:"SY-01",name:"Bayworks Naval Shipyard",x:5850,z:4850,berths:[{id:"B1",x:6225,z:3650,approach:{x:7050,z:3650}},{id:"B2",x:6225,z:5900,approach:{x:7050,z:5900}}]};
 const carriers=[{id:'CV-01',name:'Vanguard',homeX:7600,homeZ:2200,x:7600,z:2200,width:240,length:1500,heading:0},{id:'CV-02',name:'Horizon',homeX:9300,homeZ:6500,x:9300,z:6500,width:240,length:1500,heading:0}];
 function carrierLocal(c,x,z){return runwayLocal(c,x,z);}
 function carrierPoint(c,x,z){return runwayPoint(c,x,z);}
@@ -17,7 +18,7 @@ function syncCarrier(c){
  c.fieldBounds={minX:c.x-ex,maxX:c.x+ex,minZ:c.z-ez,maxZ:c.z+ez};if(c.group){c.group.position.set(c.x,0,c.z);c.group.rotation.y=-c.heading;}
 }
 function initCarrier(c){
- Object.assign(c,{kind:'Moving naval airport',military:true,carrier:true,runway:1380,speed:SHIP_CRUISE,order:SHIP_CRUISE,helm:0,turnTimer:0});
+ Object.assign(c,{kind:'Moving naval airport',military:true,carrier:true,runway:1380,speed:SHIP_CRUISE,order:SHIP_CRUISE,helm:0,turnTimer:0,fuel:100,hull:100,dock:null});
  c.runways=[{id:c.id+'-D',airport:c.id,number:'DECK',reciprocal:'DECK-R',length:1380,width:100,heading:0}];
  c.helipads=[-620,-460,460,620].map((z,i)=>({id:c.id+'-H'+(i+1),name:'H'+(i+1),lx:76,lz:z}));c.helipad=c.helipads[0];
  c.gates=[-270,-200,-130,-60,60,130,200,270].map((z,i)=>({id:c.id+'-P'+(i+1),airport:c.id,slot:i,lx:75,lz:z}));
@@ -166,7 +167,7 @@ function updateLighting(){
  playerLamp.position.set(p.x,p.y+.5,p.z).addScaledVector(forward,2.5*sp.scale);
  playerLamp.target.position.copy(playerLamp.position).addScaledVector(forward,sp.road?45:95);
  playerLamp.target.position.y=Math.max(.2,p.y-(sp.road?1:15));
- if(activeMesh)updateVehicleLights(activeMesh,lampOn,p.crashed?0:p.throttle);updateShipLighting();
+ if(activeMesh)updateVehicleLights(activeMesh,lampOn,p.crashed?0:p.throttle);updateShipLighting();updateShipyardVisuals();
 }
 function setLightMode(mode){if(!['auto','day','dusk','night','dawn'].includes(mode))return;p.lightMode=mode;if(mode!=='auto')p.worldHour={day:12,dusk:18,night:0,dawn:6}[mode];updateLighting();updateTimeHUD();save(true);}
 function cycleLamp(){p.lampMode=p.lampMode==='auto'?'on':p.lampMode==='on'?'off':'auto';updateLighting();updateTimeHUD();save(true);}
@@ -282,6 +283,7 @@ const terrain=mesh(scene,0x6f9b5d,-3175,-1.1,0,17650,2,24000);
 const water=mesh(scene,0x246a99,8825,-.20,0,6350,.18,24000,boxGeo,{roughness:.29,metalness:.24});
 mesh(scene,0xb4b78c,island.x,-.65,island.z,island.w+55,1.00,island.d+55);
 mesh(scene,0x769a69,island.x,-.48,island.z,island.w,.82,island.d);
+buildShipyard();
 for(const c of carriers){
  const g=c.group=new T.Group();scene.add(g);
  // Raised, hollow hull, with an opening for each moving lift.
@@ -1654,10 +1656,143 @@ function carrierToggleLights(search=false){
  const c=carrierForPlayer();if(!c)return;const k=search?'searchlightsOn':'lights';c[k]=c[k]==='auto'?'on':c[k]==='on'?'off':'auto';updateShipLighting();save(true);toast((search?'Searchlights':'Ship lights')+' · '+c[k].toUpperCase());
 }
 
+// Naval harbor. Ship fuel and maintenance are independent from aircraft fuel.
+function shipBerth(c){return shipyard.berths.find(b=>b.id===c.dock?.berthId)||null;}
+function berthAvailable(b,c){return !carriers.some(o=>o!==c&&(o.dock?.berthId===b.id||dist(o,b)<1650));}
+function shipyardNotify(c,msg){if(carrierForPlayer()===c){radio(shipyard.id+' Harbor: '+msg);toast(msg);}}
+function requestShipDock(c,auto=false){
+ if(!c||c.dock)return false;
+ const b=shipyard.berths.filter(b=>berthAvailable(b,c)).sort((a,b)=>dist(c,a)-dist(c,b))[0];
+ if(!b){shipyardNotify(c,'No available berth. Wait outside the harbor.');return false;}
+ c.dock={berthId:b.id,phase:auto?'approach':'reserved',auto,service:null,serviceTarget:0,free:false,blocked:false};
+ shipyardNotify(c,'Berth '+b.id+' reserved. Navigate to the amber tug pickup mark.');if(!auto)save(true);return true;
+}
+function startShipDock(c){
+ if(!c||c.dock?.phase!=='reserved')return false;
+ const b=shipBerth(c),near=dist(c,b)<190&&Math.abs(wrap(c.heading))<.12&&c.speed<3.5,pickup=dist(c,b.approach)<1100;
+ if(!near&&!pickup){shipyardNotify(c,'Reach the amber tug pickup area before requesting docking assistance.');return false;}
+ c.dock.phase=near?'berthing':'approach';c.dock.blocked=false;c.order=0;c.helm=0;shipyardNotify(c,'Tugs taking control for the final approach.');save(true);return true;
+}
+function cancelShipDock(c){
+ if(!c?.dock||!['reserved','approach','align','berthing'].includes(c.dock.phase))return false;
+ c.dock=null;c.order=0;c.speed=0;c.helm=0;shipyardNotify(c,'Docking order cancelled. Manual helm restored.');save(true);return true;
+}
+function departShipyard(c){
+ if(c?.dock?.phase!=='docked'||c.dock.service)return false;
+ c.dock.phase='departing';c.dock.blocked=false;c.order=0;c.speed=0;shipyardNotify(c,'Lines released. Tugs will move the ship into the harbor channel.');save(true);return true;
+}
+function serviceShip(c,kind){
+ if(c?.dock?.phase!=='docked'||!['fuel','hull','aircraft'].includes(kind))return false;
+ const own=carrierForPlayer()===c,aircraft=kind==='aircraft';
+ if(aircraft&&(!own||!p.ground||p.crashed||p.carrierTransfer||Math.abs(p.speed)>2.5))return false;
+ const property=aircraft?'fuel':kind,value=aircraft?p.fuel:c[property],cost=kind==='hull'?6:kind==='aircraft'?4:3,free=!c.dock.auto&&kind==='fuel'&&p.cash<cost&&value<25;
+ if(value>=99.999){shipyardNotify(c,'Already fully serviced.');return false;}
+ if(!c.dock.auto&&p.cash<cost&&!free){shipyardNotify(c,'Insufficient funds.');return false;}
+ c.dock.service=kind;c.dock.serviceTarget=free?25:100;c.dock.free=free;shipyardNotify(c,free?'Emergency reserve fuel connected.':(kind==='hull'?'Hull maintenance':aircraft?'Aircraft refuelling':'Ship bunkering')+' started.');save(true);return true;
+}
+function stopShipService(c){if(!c?.dock?.service)return false;c.dock.service=null;shipyardNotify(c,'Service stopped. Only completed work has been charged.');save(true);return true;}
+function tickShipService(c,dt){
+ const d=c.dock,k=d.service;if(!k)return;
+ const aircraft=k==='aircraft',own=carrierForPlayer()===c;
+ if(aircraft&&(!own||!p.ground||p.crashed||p.carrierTransfer||Math.abs(p.speed)>2.5)){d.service=null;return;}
+ const obj=aircraft?p:c,prop=aircraft?'fuel':k,cost=k==='hull'?6:aircraft?4:3,rate=d.free?.42:k==='hull'?1.1:2.3;
+ const amount=Math.max(0,Math.min(d.serviceTarget-obj[prop],rate*dt,d.free||d.auto?Infinity:Math.max(0,p.cash)/cost));obj[prop]=clamp(obj[prop]+amount,0,100);if(!d.free&&!d.auto)p.cash=Math.max(0,p.cash-amount*cost);
+ if(obj[prop]>=d.serviceTarget-.00001||!d.free&&!d.auto&&p.cash<.00001){d.service=null;shipyardNotify(c,'Service '+(obj[prop]>=d.serviceTarget-.00001?'complete.':'paused — funds exhausted.'));save(true);}
+}
+function shipFuelLimit(c){return c.fuel<=0?2:c.fuel<8?3.5:c.hull<40?5.5:SHIP_MAX;}
+function moveShipTow(c,target,dt,max){
+ const dx=target.x-c.x,dz=target.z-c.z,d=Math.hypot(dx,dz),step=Math.min(d,max*dt);
+ if(d<.01){c.speed=0;return true;}
+ const nx=c.x+dx/d*step,nz=c.z+dz/d*step;
+ if(!shipSafe(c,nx,nz,c.heading)){c.speed=0;c.dock.blocked=true;return false;}
+ c.x=nx;c.z=nz;c.speed=step/Math.max(dt,.001);c.dock.blocked=false;return d<=step+.01;
+}
+function tickShipyard(c,dt,manual){
+ if(!c.dock&&!manual&&carrierForPlayer()!==c&&c.fuel<20)requestShipDock(c,true);
+ const d=c.dock,b=shipBerth(c);if(!d||!b)return false;
+ if(d.phase==='reserved'){if(manual)return false;c.order=0;c.speed=0;c.helm=0;return true;}
+ c.order=0;c.helm=0;
+ if(d.phase==='approach'){
+  if(moveShipTow(c,b.approach,dt,9)){c.speed=0;d.phase='align';}
+ }else if(d.phase==='align'){
+  c.speed=0;const error=wrap(-c.heading),h=wrap(c.heading+clamp(error,-dt*.065,dt*.065));
+  if(shipSafe(c,c.x,c.z,h)){c.heading=h;d.blocked=false;if(Math.abs(error)<.002){c.heading=0;d.phase='berthing';}}else d.blocked=true;
+ }else if(d.phase==='berthing'){
+  if(Math.abs(wrap(c.heading))>.002){const h=wrap(c.heading+clamp(wrap(-c.heading),-dt*.045,dt*.045));if(shipSafe(c,c.x,c.z,h)){c.heading=h;d.blocked=false;}else d.blocked=true;c.speed=0;}
+  else if(moveShipTow(c,b,dt,5.5)){c.x=b.x;c.z=b.z;c.speed=0;c.heading=0;d.phase='docked';shipyardNotify(c,'Moored at '+b.id+'. Fuel and maintenance services available.');if(d.auto)serviceShip(c,c.fuel<99?'fuel':'hull');else save(true);}
+ }else if(d.phase==='docked'){
+  c.speed=0;tickShipService(c,dt);
+  if(d.auto&&!d.service){if(c.fuel<99)serviceShip(c,'fuel');else if(c.hull<99)serviceShip(c,'hull');else departShipyard(c);}
+ }else if(d.phase==='departing'){
+  if(moveShipTow(c,b.approach,dt,6)){c.dock=null;c.speed=0;shipyardNotify(c,'Harbor channel clear. Manual helm available.');save(true);}
+ }
+ return true;
+}
+function shipyardStatus(c){
+ const d=c.dock,b=shipBerth(c);if(!d)return 'Under way · '+shipyard.name+' '+(dist(c,shipyard)/1000).toFixed(1)+' km';
+ if(d.blocked)return b.id+' · TUGS HOLD — channel obstructed';
+ if(d.phase==='reserved'){const bearing=(Math.round(Math.atan2(b.approach.x-c.x,c.z-b.approach.z)/rad+360)%360)||360;return b.id+' reserved · tug pickup '+Math.round(dist(c,b.approach))+' m · '+bearing+'°';}
+ if(d.phase==='docked')return b.id+' · MOORED'+(d.service?' · '+({fuel:'BUNKERING',hull:'REPAIRS',aircraft:'AIRCRAFT REFUEL'})[d.service]:'');
+ return b.id+' · '+({approach:'TUG APPROACH',align:'ALIGNING HULL',berthing:'MOORING',departing:'LEAVING BERTH'})[d.phase];
+}
+function updateShipyardUI(c,on,bridge){
+ const d=c.dock,b=shipBerth(c),docked=d?.phase==='docked',working=!!d?.service;
+ $('shipyardPanel').hidden=!on;
+ if(!on)return;
+ $('shipyardStatus').textContent=shipyardStatus(c);
+ $('shipFuelText').textContent=Math.round(c.fuel)+'%';$('shipFuelFill').style.width=c.fuel+'%';
+ $('shipHullText').textContent=Math.round(c.hull)+'%';$('shipHullFill').style.width=c.hull+'%';
+ $('shipyardGuide').textContent=docked?'Aircraft services remain available while moored.':d?.phase==='reserved'?'Follow the amber harbour marker. Tugs can assist near the berth.':d?'Tug movement is automatic until moored or clear of the berth.':'Take the helm and request a berth to access the shipyard.';
+ $('shipyardRequest').hidden=!bridge||!!d;$('shipyardDock').hidden=!bridge||d?.phase!=='reserved';$('shipyardDock').disabled=!b||!(dist(c,b.approach)<1100||dist(c,b)<190&&Math.abs(wrap(c.heading))<.12&&c.speed<3.5);
+ $('shipyardCancel').hidden=!bridge||!d||!['reserved','approach','align','berthing'].includes(d.phase);
+ $('shipyardFuel').hidden=!docked;$('shipyardFuel').disabled=working||c.fuel>=99.999;$('shipyardFuel').textContent=p.cash<3&&c.fuel<25?'Free reserve fuel':'Refuel ship · '+fmt((100-c.fuel)*3);
+ $('shipyardRepair').hidden=!docked;$('shipyardRepair').disabled=working||c.hull>=99.999||p.cash<6;$('shipyardRepair').textContent='Repair hull · '+fmt((100-c.hull)*6);
+ $('shipyardAir').hidden=!docked;$('shipyardAir').disabled=working||p.fuel>=99.999||p.cash<4||!!p.carrierTransfer||Math.abs(p.speed)>2.5;$('shipyardAir').textContent='Refuel aircraft · '+fmt((100-p.fuel)*4);
+ $('shipyardStop').hidden=!working;$('shipyardDepart').hidden=!docked;$('shipyardDepart').disabled=working;
+}
+// Static port geometry, illuminated approach markers, working cranes and fuel connections.
+function buildShipyard(){
+ const g=shipyard.group=new T.Group();scene.add(g);
+ const {x,z}=shipyard;mesh(g,0x7e969b,5850,1.8,z,400,4,4300);mesh(g,0x495d65,5850,4.0,z,398,.45,4290);
+ mesh(g,0x263840,6044,4.4,z,12,1.5,4300);
+ for(let zz=z-2050;zz<=z+2050;zz+=125){mesh(g,0xf0c04f,6031,4.28,zz,7,.12,48);mesh(g,0x26323b,6040,7,zz,9,5,12);airfieldLamp(6038,10,zz,0xffd06c,1.8);}
+ mesh(g,0x344752,5730,17,z,128,26,310);mesh(g,0x91a7ae,5730,31,z,138,3,320);
+ carrierLabel(g,'BAYWORKS NAVAL SHIPYARD',5800,23,z,240,17,Math.PI/2);
+ for(const b of shipyard.berths){
+  const bz=b.z;b.cranes=[];b.lamps=[];
+  for(let k=0;k<3;k++){const zz=bz-475+k*475;mesh(g,0x253c47,5980,9,zz,30,10,30);mesh(g,0xe3ad45,5980,31,zz,9,43,9);const boom=new T.Group();boom.position.set(5980,51,zz);g.add(boom);mesh(boom,0xe3ad45,35,0,0,100,5,5);mesh(boom,0x253c47,71,-10,0,2,19,2);mesh(boom,0x4e6269,71,-21,0,9,5,9);b.cranes.push(boom);}
+  for(let k=0;k<3;k++){const zz=bz-240+k*220;mesh(g,0xd6d9d4,5752,15,zz,64,22,64,cylGeo);mesh(g,0x677b80,5752,27,zz,63,3,63,cylGeo);mesh(g,0xe9af47,5752,29,zz,7,5,7);mesh(g,0x8f9a95,5850,7,zz,132,4,4);}
+  mesh(g,0xd9d6c9,5880,12,bz-580,138,16,135);mesh(g,0x2c4452,5880,21,bz-580,145,3,140);carrierLabel(g,'BERTH '+b.id,5952,16,bz-580,90,10,Math.PI/2);
+  for(let k=0;k<6;k++)mesh(g,[0x987456,0x2d6378,0x9f5742][k%3],5880+32*(k%2),7,bz+510+25*Math.floor(k/2),26,6,20);
+  for(const zz of [bz-740,bz+740]){mesh(g,0x5b6c72,6070,2,zz,40,4,18);mesh(g,0xf0ba45,6090,5,zz,4,6,4);airfieldLamp(6090,9,zz,0xf5c050,3);}
+  // Two tangible buoy markers flank the offshore pickup position.
+  for(const dz of [-110,110]){mesh(g,0xa34b36,b.approach.x,1.8,bz+dz,12,3,12,cylGeo);mesh(g,0xf6c14f,b.approach.x,6,bz+dz,5,8,5);airfieldLamp(b.approach.x,11,bz+dz,0xffb347,4);}
+  b.line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0xe0bf7a}));b.lines=[b.line,b.line.clone()];for(const l of b.lines){l.geometry=l.geometry.clone();l.visible=false;scene.add(l);}
+  b.hose=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:0x26d5df}));b.hose.visible=false;scene.add(b.hose);
+ }
+ for(const c of carriers){const t=c.tugGroup=new T.Group();scene.add(t);for(const side of [-1,1]){const boat=new T.Group();boat.position.set(side*(c.width/2+18),1.4,side*300);t.add(boat);mesh(boat,0x353f45,0,0,0,22,5,42);mesh(boat,0xe3b34c,0,3.7,-3,17,4,28);mesh(boat,0x354f5b,0,8,-7,12,5,15);mesh(boat,0xcbdce3,0,10,-7,14,1,16);mesh(boat,0xc55a44,0,12,5,3,5,3);}}
+}
+function updateShipyardVisuals(){
+ for(const c of carriers){if(!c.tugGroup)continue;c.tugGroup.position.set(c.x,0,c.z);c.tugGroup.rotation.y=-c.heading;c.tugGroup.visible=!!c.dock&&['approach','align','berthing','departing'].includes(c.dock.phase);}
+ for(const b of shipyard.berths){const c=carriers.find(c=>c.dock?.berthId===b.id&&c.dock.phase==='docked'),working=c?.dock.service;
+  for(let i=0;i<b.lines.length;i++){const l=b.lines[i];l.visible=!!c;if(c){const z=b.z+(i?620:-620);l.geometry.attributes.position.setXYZ(0,6044,6,z);l.geometry.attributes.position.setXYZ(1,c.x-c.width/2,DECK_Y,z);l.geometry.attributes.position.needsUpdate=true;l.geometry.computeBoundingSphere();}}
+  b.hose.visible=working==='fuel'||working==='aircraft';if(b.hose.visible){const a=b.hose.geometry.attributes.position;a.setXYZ(0,6035,7,b.z);a.setXYZ(1,(6035+c.x-c.width/2)/2,13,b.z);a.setXYZ(2,c.x-c.width/2,DECK_Y-2,b.z);a.needsUpdate=true;b.hose.geometry.computeBoundingSphere();}
+  b.cranes.forEach((v,i)=>v.rotation.y=working?Math.sin(p.time*.17+i)*.55:0);
+ }
+}
+function drawShipyardRadar(c){
+ const w=310,h=244,b=shipBerth(c),target=b&&(['reserved','approach','departing'].includes(c.dock.phase)?b.approach:b),center=target||shipyard,scale=clamp(170/(Math.max(700,dist(c,center))+1000),.025,.12),cx=(c.x+center.x)/2,cz=(c.z+center.z)/2,px=x=>w/2+(x-cx)*scale,pz=z=>h/2+(z-cz)*scale;
+ $('radarTitle').textContent='HARBOR NAVIGATION';map.clearRect(0,0,w,h);map.fillStyle='#102e42';map.fillRect(0,0,w,h);map.fillStyle='#375749';map.fillRect(0,0,Math.max(0,px(5650)),h);map.fillStyle='#728a93';map.fillRect(px(5650),pz(shipyard.z-2150),400*scale,4300*scale);
+ for(const v of shipyard.berths){const o=carriers.find(o=>o.dock?.berthId===v.id);map.strokeStyle=o?'#c7a55b':'#84e3bb';map.lineWidth=1;map.strokeRect(px(v.x-120),pz(v.z-750),240*scale,1500*scale);map.font='bold 10px system-ui';map.fillStyle=o?'#ffcf78':'#a4f3d4';map.fillText(v.id,px(v.x)-6,pz(v.z)-5);map.fillStyle='#f9b845';map.beginPath();map.arc(px(v.approach.x),pz(v.approach.z),3,0,Math.PI*2);map.fill();}
+ if(target&&c.dock.phase!=='docked'){map.strokeStyle='#f9b845';map.lineWidth=1.5;map.setLineDash([5,4]);map.beginPath();map.moveTo(px(c.x),pz(c.z));map.lineTo(px(target.x),pz(target.z));map.stroke();map.setLineDash([]);}
+ for(const o of carriers){map.save();map.translate(px(o.x),pz(o.z));map.rotate(o.heading);map.fillStyle=o===c?'#b9edff':'#698eaa';map.fillRect(-o.width*scale/2,-o.length*scale/2,o.width*scale,o.length*scale);map.fillStyle='#0c3148';map.fillRect(-3,-o.length*scale/2,6,o.length*scale);map.restore();map.fillStyle='#e4eefa';map.fillText(o.id,px(o.x)+o.width*scale/2+3,pz(o.z)+8);}
+ map.fillStyle='#c7e6f0';map.font='10px system-ui';map.fillText('N ↑    '+Math.round(100/scale)+' m / 100px',10,15);map.fillStyle='#f9b845';map.fillText(target?Math.round(dist(c,target))+' m to '+(target===b.approach?'tug pickup':'berth'):'Request a berth from bridge',10,h-10);
+}
+
 function carrierSurface(s=spec(p.aircraft),x=p.x,z=p.z){const c=carrierAt(x,z);return groundHeight(s)+(c?(p.ground&&x===p.x&&z===p.z?aircraftFloor(c):DECK_Y):0);}
-function saveCarrierStates(){p.shipStates=carriers.map(c=>({id:c.id,x:c.x,z:c.z,heading:c.heading,speed:c.speed,order:c.order,helm:c.helm,lights:c.lights,searchlightsOn:c.searchlightsOn,elevators:c.elevators.map(e=>({id:e.id,y:e.y,target:e.target}))}));}
+function saveCarrierStates(){p.shipStates=carriers.map(c=>({id:c.id,x:c.x,z:c.z,heading:c.heading,speed:c.speed,order:c.order,helm:c.helm,fuel:c.fuel,hull:c.hull,dock:c.dock?{...c.dock}:null,lights:c.lights,searchlightsOn:c.searchlightsOn,elevators:c.elevators.map(e=>({id:e.id,y:e.y,target:e.target}))}));}
 function restoreCarrierStates(){
- for(const c of carriers){const v=p.shipStates?.find(s=>s.id===c.id);if(v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Number.isFinite(v.heading)&&shipSafe(c,v.x,v.z,v.heading)){Object.assign(c,{x:v.x,z:v.z,heading:wrap(v.heading),speed:clamp(Number(v.speed)||0,0,SHIP_MAX),order:clamp(Number(v.order)||0,0,SHIP_MAX),helm:clamp(Number(v.helm)||0,-1,1)});syncCarrier(c);c.lights=['auto','on','off'].includes(v.lights)?v.lights:'auto';c.searchlightsOn=['auto','on','off'].includes(v.searchlightsOn)?v.searchlightsOn:'auto';for(const e of c.elevators){const old=v.elevators?.find(f=>f.id===e.id);if(old&&Number.isFinite(old.y)&&Number.isFinite(old.target)){e.y=clamp(old.y,HANGAR_Y,DECK_Y);e.target=clamp(old.target,HANGAR_Y,DECK_Y);e.group.position.y=e.y;e.guard.visible=e.y<DECK_Y-.08;}}}}
+ for(const c of carriers){let v=p.shipStates?.find(s=>s.id===c.id);if(v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Number.isFinite(v.heading)&&!shipSafe(c,v.x,v.z,v.heading)&&v.x<6900&&Math.abs(v.z-shipyard.z)<2950){const dx=Math.max(0,6980-v.x);if(dx&&shipSafe(c,v.x+dx,v.z,v.heading)){const aboard=p.ground&&runwayContains({x:v.x,z:v.z,heading:v.heading,width:c.width,length:c.length},p.x,p.z);if(aboard){p.x+=dx;if(p.mission?.rescueKind==='runway'&&p.mission.dest===c.id&&Number.isFinite(p.mission.towX))p.mission.towX+=dx;}v={...v,x:v.x+dx,dock:null};}}if(v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Number.isFinite(v.heading)&&shipSafe(c,v.x,v.z,v.heading)){Object.assign(c,{x:v.x,z:v.z,heading:wrap(v.heading),speed:clamp(Number(v.speed)||0,0,SHIP_MAX),order:clamp(Number(v.order)||0,0,SHIP_MAX),helm:clamp(Number(v.helm)||0,-1,1),fuel:Number.isFinite(v.fuel)?clamp(v.fuel,0,100):100,hull:Number.isFinite(v.hull)?clamp(v.hull,0,100):100});const d=v.dock,b=shipyard.berths.find(b=>b.id===d?.berthId);if(b&&['reserved','approach','align','berthing','docked','departing'].includes(d.phase)&&!carriers.some(o=>o!==c&&o.dock?.berthId===b.id)){c.dock={...d,auto:!!d.auto,service:['fuel','hull','aircraft'].includes(d.service)?d.service:null,serviceTarget:clamp(Number(d.serviceTarget)||100,0,100),free:!!d.free,blocked:false};if(d.phase==='docked'&&dist(c,b)>10)c.dock.phase='reserved';}syncCarrier(c);c.lights=['auto','on','off'].includes(v.lights)?v.lights:'auto';c.searchlightsOn=['auto','on','off'].includes(v.searchlightsOn)?v.searchlightsOn:'auto';for(const e of c.elevators){const old=v.elevators?.find(f=>f.id===e.id);if(old&&Number.isFinite(old.y)&&Number.isFinite(old.target)){e.y=clamp(old.y,HANGAR_Y,DECK_Y);e.target=clamp(old.target,HANGAR_Y,DECK_Y);e.group.position.y=e.y;e.guard.visible=e.y<DECK_Y-.08;}}}}
  const deck=carrierAt(p.x,p.z),t=p.carrierTransfer,e=t&&carrierElevator(deck,t.liftId);if(!deck||!p.ground){p.carrierAircraftLevel='deck';p.carrierTransfer=null;}else if(t&&e&&t.carrierId===deck.id){e.owner='player';}else p.carrierTransfer=null;
  if(p.ground&&deck)p.y=carrierSurface();
  if(p.carrierControl&&(!carrierAt(p.x,p.z)||!p.deckWalk)){p.carrierControl=null;p.deckWalk=null;}if(p.deckWalk)p.deckWalk.level=p.deckWalk.level==='hangar'?'hangar':'deck';
@@ -1666,7 +1801,7 @@ function shipSafe(c,x,z,h){
  // Entire rotating hull must stay within the navigable water, clear of the island and other ships.
  for(const lx of [-c.width/2,c.width/2])for(const lz of [-c.length/2,0,c.length/2]){
   const v=runwayPoint({x,z,heading:h},lx,lz);
-  if(v.x<5775||v.x>10800||Math.abs(v.z)>10800||Math.abs(v.x-island.x)<island.w/2+110&&Math.abs(v.z-island.z)<island.d/2+110)return false;
+  if(v.x<5775||v.x<6080&&Math.abs(v.z-shipyard.z)<2180||v.x>10800||Math.abs(v.z)>10800||Math.abs(v.x-island.x)<island.w/2+110&&Math.abs(v.z-island.z)<island.d/2+110)return false;
  }
  return !carriers.some(other=>other!==c&&dist({x,z},other)<(c.length+other.length)*.53);
 }
@@ -1759,7 +1894,9 @@ function tickCarriers(dt){
  for(const c of carriers){
   // An aircraft parked on the flight deck is carried rigidly with the hull.
   const local=deck===c?carrierLocal(c,p.x,p.z):null,oldH=c.heading,tow=p.mission?.rescueKind==='runway'&&p.mission.dest===c.id&&Number.isFinite(p.mission.towX)?carrierLocal(c,p.mission.towX,p.mission.towZ):null;
-  if(control&&deck===c&&p.carrierControl==='bridge'){
+  const manual=control&&deck===c&&p.carrierControl==='bridge',handled=tickShipyard(c,dt,manual);
+  if(!handled){
+  if(manual){
    if(keys.has('KeyW'))c.order=clamp(c.order+dt*2.5,0,SHIP_MAX);if(keys.has('KeyS'))c.order=clamp(c.order-dt*3,0,SHIP_MAX);if(keys.has('Space'))c.order=0;
    c.helm=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
   }else{
@@ -1769,10 +1906,12 @@ function tickCarriers(dt){
    if(d>1500){const angle=Math.atan2(target.x-c.x,c.z-target.z);c.helm=clamp(wrap(angle-c.heading)*1.4,-1,1);}
    else c.helm=Math.sin((p.time+c.homeX)*.015)*.45;
   }
-  c.speed=lerp(c.speed,c.order,1-Math.exp(-dt*.55));const hdg=wrap(c.heading+c.helm*dt*.042*clamp(c.speed/2,.25,1));
+  c.speed=lerp(c.speed,Math.min(c.order,shipFuelLimit(c)),1-Math.exp(-dt*.55));const hdg=wrap(c.heading+c.helm*dt*.042*clamp(c.speed/2,.25,1));
   const nx=c.x+Math.sin(hdg)*c.speed*dt,nz=c.z-Math.cos(hdg)*c.speed*dt;
   if(shipSafe(c,nx,nz,hdg)){c.x=nx;c.z=nz;c.heading=hdg;}
-  else{c.speed=0;c.order=0;const safeTurn=wrap(c.heading+dt*.14);if(shipSafe(c,c.x,c.z,safeTurn))c.heading=safeTurn;else{const alternate=wrap(c.heading-dt*.14);if(shipSafe(c,c.x,c.z,alternate))c.heading=alternate;}if(control&&deck===c&&p.carrierControl==='bridge'&&dt>0&&Math.floor(p.time)!==Math.floor(p.time-dt))toast('Shallow water / navigation limit — turn away.');}
+  else{if(c.speed>1.5)c.hull=clamp(c.hull-Math.min(5,(c.speed-1.5)*.6),0,100);c.speed=0;c.order=0;const safeTurn=wrap(c.heading+dt*.14);if(shipSafe(c,c.x,c.z,safeTurn))c.heading=safeTurn;else{const alternate=wrap(c.heading-dt*.14);if(shipSafe(c,c.x,c.z,alternate))c.heading=alternate;}if(control&&deck===c&&p.carrierControl==='bridge'&&dt>0&&Math.floor(p.time)!==Math.floor(p.time-dt))toast('Shallow water / navigation limit — turn away.');}
+  }
+  if(c.speed>.1&&c.dock?.phase!=='docked')c.fuel=clamp(c.fuel-dt*(.014+.026*c.speed/SHIP_MAX),0,100);
   syncCarrier(c);for(const i of p.incidents)if(i.carrierId===c.id)Object.assign(i,carrierPoint(c,i.localX,i.localZ));if(tow){const v=carrierPoint(c,tow.x,tow.z);p.mission.towX=v.x;p.mission.towZ=v.z;}tickCarrierElevators(c,dt);if(c.wake)c.wake.visible=c.speed>.7;
   if(local){Object.assign(p,carrierPoint(c,local.x,local.z));p.hdg=wrap(p.hdg+wrap(c.heading-oldH));p.y=carrierSurface();tickAircraftTransfer(c,dt);tickCarrierTaxi(c);}
  }
@@ -1795,7 +1934,7 @@ function boardCarrierAircraft(){
 }
 function takeCarrierHelm(){
  const c=carrierForPlayer();if(!c||p.crashed||Math.abs(p.speed)>1.5)return false;if(!carrierCrewMode()&&!exitCarrierAircraft())return false;
- p.carrierControl='bridge';p.deckWalk={x:87,z:0,hdg:0,level:'deck'};c.order=c.speed;save(true);toast('Bridge control — W/S engine order, A/D or arrows steer, Space stops.');return true;
+ p.carrierControl='bridge';p.deckWalk={x:87,z:0,hdg:0,level:'deck'};if(c.dock?.auto){c.dock.auto=false;c.dock.service=null;}c.order=c.speed;save(true);toast('Bridge control — W/S engine order, A/D or arrows steer, Space stops.');return true;
 }
 function leaveCarrierHelm(){if(p.carrierControl!=='bridge')return false;p.carrierControl='walk';p.deckWalk={x:87,z:0,hdg:0,level:'deck'};save(true);toast('On deck beside the bridge.');return true;}
 function carrierInteract(){const c=carrierForPlayer();if(!c||!carrierCrewMode())return false;if(p.carrierControl==='bridge'){leaveCarrierHelm();return true;}const w=p.deckWalk,l=carrierLocal(c,p.x,p.z),st=nearestCarrierStair(c,w),same=walkLevel()===(p.carrierAircraftLevel==='hangar'?'hangar':'deck');
@@ -1820,7 +1959,7 @@ function positionOnCarrier(c,site,dir=1){
 }
 function updateCarrierUI(){
  const c=carrierForPlayer()||carrierLandingDeck()||portById(p.carrierRequest)||((!p.ground&&carrierCompatible(spec(p.aircraft)))?carriers.find(a=>dist(p,a)<3200):null),box=$('carrierPanel');box.hidden=!c||p.crashed;if(!c||p.crashed)return;
- const on=carrierForPlayer()===c,walk=p.carrierControl==='walk',bridge=p.carrierControl==='bridge',busy=carrierRunwayBusy(c),priority=carrierPriority(c),closed=carrierDeckClosed(c);
+ const on=carrierForPlayer()===c,walk=p.carrierControl==='walk',bridge=p.carrierControl==='bridge',busy=carrierRunwayBusy(c),priority=carrierPriority(c),closed=carrierDeckClosed(c);updateShipyardUI(c,on,bridge);
  $('carrierName').textContent=c.name+' · '+c.id;$('carrierStatus').textContent=Math.round(c.speed*1.94384)+' kt · '+c.runways[0].length+' m runway · '+c.helipads.filter(a=>!carrierPadBusy(c,a)).length+'/4 pads clear';
  $('carrierClearanceStatus').textContent=p.carrierRequest===c.id?(priority?'MAYDAY PRIORITY · ':'QUEUED · ')+(closed&&!spec(p.aircraft).heli?'DECK CLOSED — DIVERT OR HOLD':'CLEARING TRAFFIC'):p.carrierClearance===c.id?(priority?'MAYDAY PRIORITY · CLEARED ':'CLEARED · ')+(spec(p.aircraft).heli?carrierPad(c,p.carrierPadId).name:'DECK'):closed?'DECK CLOSED · FIRE / RECOVERY':busy?'DECK BUSY · AI OPERATIONS':'DECK AVAILABLE';
  $('carrierExit').hidden=!on||walk||bridge;$('carrierExit').disabled=Math.abs(p.speed)>1.5||!!p.carrierTransfer;$('carrierHelm').hidden=!on||bridge;$('carrierHelm').disabled=Math.abs(p.speed)>1.5;$('carrierBoard').hidden=!on||!carrierCrewMode();$('carrierBoard').disabled=!!p.carrierTransfer;$('carrierLeaveHelm').hidden=!bridge;$('carrierServices').hidden=!on||carrierCrewMode();$('carrierServices').disabled=Math.abs(p.speed)>2.5||!!p.carrierTransfer||p.carrierAircraftLevel==='hangar';
@@ -1832,7 +1971,7 @@ function updateCarrierUI(){
  $('carrierArea').hidden=!on;$('carrierArea').textContent=bridge?'BRIDGE':walk?carrierArea(c):p.carrierAircraftLevel==='hangar'?'HANGAR · AIRCRAFT':'FLIGHT DECK';
  if(on||p.carrierClearance===c.id||p.carrierRequest===c.id){$('cancelRunwayQueue').hidden=!p.carrierRequest;$('goAround').hidden=on||!p.carrierClearance;$('atcPad').hidden=!spec(p.aircraft).heli;if(spec(p.aircraft).heli)$('atcPad').textContent=p.carrierPadId?'Helipad '+carrierPad(c,p.carrierPadId).name+' · CLEARED':c.helipads.filter(a=>!carrierPadBusy(c,a)).length+'/4 helipads clear';$('radioButton').textContent=p.carrierRequest===c.id?'Deck queued · wait for clearance':'Request deck clearance (R)';$('atcOps').hidden=false;$('atcOps').textContent=p.carrierRequest===c.id?'HOLD CLEAR · AI DECK OPERATIONS · AUTO CLEARANCE':p.carrierClearance===c.id?'DECK CLEARED · '+(on?'DEPARTURE':'LANDING'):'DECK CONTROL · R TO REQUEST';$('clearance').textContent=p.carrierClearance===c.id?'DECK CLEARED':p.carrierRequest===c.id?(priority?'MAYDAY PRIORITY':'DECK QUEUED'):closed?'DECK CLOSED':busy?'DECK OCCUPIED':'DECK AVAILABLE';$('clearance').classList.toggle('hold',p.carrierRequest===c.id||busy||closed);}
  $('carrierControlHelp').textContent=bridge?'W/S engine order · A/D steer · Space stop · E leave bridge':walk?'W/S walk · A/D turn · E at stairs, aircraft or lifts':'R request deck clearance / parking · N Mayday · Z exit aircraft';
- if(bridge){$('planeName').textContent=c.name;$('role').textContent='Carrier bridge · helm control';$('throttle').textContent=Math.round(c.order/SHIP_MAX*100)+'%';$('throttleBar').style.width=(c.order/SHIP_MAX*100)+'%';$('speedLabel').textContent='SHIP SPEED';$('speed').textContent=Math.round(c.speed*1.94384);$('speedUnit').textContent=' KTS';$('heading').textContent=String((Math.round(c.heading/rad+360)%360)||360)+'°';$('flightGuide').textContent='HELM '+(c.helm<0?'PORT':c.helm>0?'STARBOARD':'MIDSHIPS')+' · '+Math.round(c.order*1.94384)+' KT ORDER';$('flightStatus').textContent='UNDER WAY';}
+ if(bridge){$('planeName').textContent=c.name;$('role').textContent='Carrier bridge · helm control';$('throttle').textContent=Math.round(c.order/SHIP_MAX*100)+'%';$('throttleBar').style.width=(c.order/SHIP_MAX*100)+'%';$('speedLabel').textContent='SHIP SPEED';$('speed').textContent=Math.round(c.speed*1.94384);$('speedUnit').textContent=' KTS';$('heading').textContent=String((Math.round(c.heading/rad+360)%360)||360)+'°';$('flightGuide').textContent='HELM '+(c.helm<0?'PORT':c.helm>0?'STARBOARD':'MIDSHIPS')+' · '+Math.round(c.order*1.94384)+' KT ORDER';$('flightStatus').textContent=c.dock?.phase==='docked'?'MOORED':c.dock&&c.dock.phase!=='reserved'?'TUG ASSIST':'UNDER WAY';}
  else if(walk){$('planeName').textContent='Deck crew';$('role').textContent=carrierArea(c)+' · '+c.name;$('flightGuide').textContent='ON FOOT · W/S walk · A/D turn · E interact';$('flightStatus').textContent=walkLevel()==='hangar'?'INSIDE SHIP':'ON DECK';}else if(p.carrierTransfer||p.carrierAircraftLevel==='hangar'){$('flightGuide').textContent=p.carrierTransfer?'AIRCRAFT TRANSFER · '+$('carrierLiftStatus').textContent:'HANGAR · Raise aircraft to deck to fly';$('flightStatus').textContent=p.carrierTransfer?'AIRCRAFT TOW':'HANGAR';}
 }
 
@@ -2304,7 +2443,7 @@ function drawCarrierInteriorRadar(c){
  if(p.carrierAircraftLevel==='hangar'||p.carrierTransfer){const l=carrierLocal(c,p.x,p.z);map.fillStyle='#85d5f4';map.beginPath();map.arc(px(l.x),pz(l.z),4,0,Math.PI*2);map.fill();}
  map.fillStyle='#fff3a5';map.beginPath();map.arc(px(w.x),pz(w.z),5,0,Math.PI*2);map.fill();map.strokeStyle='#fff3a5';map.lineWidth=2;map.beginPath();map.moveTo(px(w.x),pz(w.z));map.lineTo(px(w.x)+Math.sin(w.hdg)*10,pz(w.z)-Math.cos(w.hdg)*10);map.stroke();
 }
-function drawRadar(){if(p.carrierControl==='walk'&&walkLevel()==='hangar'&&carrierForPlayer()){drawCarrierInteriorRadar(carrierForPlayer());return;}let w=310,h=244,nav=groundRescueNav(),hold=activeHoldPlan(),join=activeApproachJoin(),fuelBounds=refuelRadarBounds(w,h),bounds=holdingRadarBounds(hold,join,w,h)||fuelBounds,local=!!(nav&&nav.d<2600||playerFixed()&&p.ground),aLocal=nearestAirport(),field=aLocal.fieldBounds,scale=bounds?bounds.scale:local?nav?clamp(185/(nav.d+350),.055,.19):Math.min((w-32)/(field.maxX-field.minX+160),(h-32)/(field.maxZ-field.minZ+160)):.0117,cx=bounds?bounds.cx:local?nav?(p.x+nav.target.x)/2:(field.maxX+field.minX)/2:0,cz=bounds?bounds.cz:local?nav?(p.z+nav.target.z)/2:(field.maxZ+field.minZ)/2:0,px=x=>w/2+(x-cx)*scale,pz=z=>h/2+(z-cz)*scale;$('radarTitle').textContent=hold?'HOLDING PATTERN':join?'FINAL APPROACH MAP':fuelBounds?'REFUELLING FORMATION':local?(nav?'LOCAL RESCUE MAP':'AIRPORT TAXI MAP'):'REGIONAL RADAR';map.clearRect(0,0,w,h);map.fillStyle='#12323b';map.fillRect(0,0,w,h);map.fillStyle='#284a41';map.fillRect(0,0,px(5650),h);map.fillStyle='#567b60';map.fillRect(px(island.x-island.w/2),pz(island.z-island.d/2),island.w*scale,island.d*scale);for(const c of carriers){map.fillStyle='#c1cbd3';map.fillRect(px(c.x)-3,pz(c.z)-6,6,12);map.font='bold 10px system-ui';map.fillText(c.id,px(c.x)+5,pz(c.z));}map.strokeStyle='#6a928522';const step=local?200:fuelBounds&&scale>.075?250:bounds?1000:2000;for(let x=-10000;x<10000;x+=step){map.beginPath();map.moveTo(px(x),0);map.lineTo(px(x),h);map.stroke();}for(let z=-10000;z<10000;z+=step){map.beginPath();map.moveTo(0,pz(z));map.lineTo(w,pz(z));map.stroke();}
+function drawRadar(){if(p.carrierControl==='bridge'&&carrierForPlayer()){drawShipyardRadar(carrierForPlayer());return;}if(p.carrierControl==='walk'&&walkLevel()==='hangar'&&carrierForPlayer()){drawCarrierInteriorRadar(carrierForPlayer());return;}let w=310,h=244,nav=groundRescueNav(),hold=activeHoldPlan(),join=activeApproachJoin(),fuelBounds=refuelRadarBounds(w,h),bounds=holdingRadarBounds(hold,join,w,h)||fuelBounds,local=!!(nav&&nav.d<2600||playerFixed()&&p.ground),aLocal=nearestAirport(),field=aLocal.fieldBounds,scale=bounds?bounds.scale:local?nav?clamp(185/(nav.d+350),.055,.19):Math.min((w-32)/(field.maxX-field.minX+160),(h-32)/(field.maxZ-field.minZ+160)):.0117,cx=bounds?bounds.cx:local?nav?(p.x+nav.target.x)/2:(field.maxX+field.minX)/2:0,cz=bounds?bounds.cz:local?nav?(p.z+nav.target.z)/2:(field.maxZ+field.minZ)/2:0,px=x=>w/2+(x-cx)*scale,pz=z=>h/2+(z-cz)*scale;$('radarTitle').textContent=hold?'HOLDING PATTERN':join?'FINAL APPROACH MAP':fuelBounds?'REFUELLING FORMATION':local?(nav?'LOCAL RESCUE MAP':'AIRPORT TAXI MAP'):'REGIONAL RADAR';map.clearRect(0,0,w,h);map.fillStyle='#12323b';map.fillRect(0,0,w,h);map.fillStyle='#284a41';map.fillRect(0,0,px(5650),h);map.fillStyle='#567b60';map.fillRect(px(island.x-island.w/2),pz(island.z-island.d/2),island.w*scale,island.d*scale);map.fillStyle='#91abb2';map.fillRect(px(5650),pz(shipyard.z-2150),400*scale,4300*scale);map.font='bold 10px system-ui';map.fillText('SHIPYARD',px(5650)+4,pz(shipyard.z));for(const c of carriers){map.fillStyle='#c1cbd3';map.fillRect(px(c.x)-3,pz(c.z)-6,6,12);map.font='bold 10px system-ui';map.fillText(c.id,px(c.x)+5,pz(c.z));}map.strokeStyle='#6a928522';const step=local?200:fuelBounds&&scale>.075?250:bounds?1000:2000;for(let x=-10000;x<10000;x+=step){map.beginPath();map.moveTo(px(x),0);map.lineTo(px(x),h);map.stroke();}for(let z=-10000;z<10000;z+=step){map.beginPath();map.moveTo(0,pz(z));map.lineTo(w,pz(z));map.stroke();}
  if(local){map.fillStyle='#6d7978';for(const b of buildingBoxes){map.fillRect(px(b.x-b.w/2),pz(b.z-b.d/2),Math.max(1,b.w*scale),Math.max(1,b.d*scale));}for(const a of airports){for(const r of a.runways){for(const path of [r.taxiIn,r.taxiOut]){map.strokeStyle='#91a9a4';map.lineWidth=1.5;map.beginPath();path.forEach((point,i)=>i?map.lineTo(px(point.x),pz(point.z)):map.moveTo(px(point.x),pz(point.z)));map.stroke();}}}}
  if(local&&playerFixed()){for(const a of airports)for(const g of a.gates){map.fillStyle=p.assignedGate===g.id?'#5be9ef':'#a9b6bb';map.fillRect(px(g.x)-3,pz(g.z)-3,6,6);map.font='9px system-ui';map.fillText(g.id.split('-')[1],px(g.x)+5,pz(g.z)+3);}if(p.taxiPath?.length){map.strokeStyle='#ffd05b';map.lineWidth=2.5;map.beginPath();map.moveTo(px(p.x),pz(p.z));for(const v of p.taxiPath.slice(p.taxiIndex))map.lineTo(px(v.x),pz(v.z));map.stroke();}}
  if(hold||join)drawHoldingRadar(hold,join,px,pz);else if(!local)drawMilitaryRadar(px,pz);
@@ -2568,6 +2707,7 @@ function updateMilitaryExtras(){
  fuelRing.visible=!!r&&(!connected||!holding);if(r){fuelRing.position.set(r.t.x,r.t.y,r.t.z);fuelRing.rotation.y=-r.q.hdg;fuelRing.material.color.setHex(ready?0x57ffd4:0xf6d48c);}
  fuelBoom.visible=!!((r||support)&&connected&&holding);if(fuelBoom.visible){const tanker=support?p:r.q,receiver=support?m.contact:p,tail=behind(tanker,15);setBeam(fuelBoom,tail,receiver);}
 }
+$('shipyardRequest').onclick=()=>requestShipDock(carrierForPlayer());$('shipyardDock').onclick=()=>startShipDock(carrierForPlayer());$('shipyardCancel').onclick=()=>cancelShipDock(carrierForPlayer());$('shipyardDepart').onclick=()=>departShipyard(carrierForPlayer());$('shipyardFuel').onclick=()=>serviceShip(carrierForPlayer(),'fuel');$('shipyardRepair').onclick=()=>serviceShip(carrierForPlayer(),'hull');$('shipyardAir').onclick=()=>serviceShip(carrierForPlayer(),'aircraft');$('shipyardStop').onclick=()=>stopShipService(carrierForPlayer());
 $('carrierExit').onclick=exitCarrierAircraft;$('carrierHelm').onclick=takeCarrierHelm;$('carrierBoard').onclick=boardCarrierAircraft;$('carrierLeaveHelm').onclick=leaveCarrierHelm;$('carrierServices').onclick=openServices;$('carrierMayday').onclick=()=>{const c=carrierLandingDeck()||portById(p.carrierRequest)||carriers.slice().sort((a,b)=>dist(p,a)-dist(p,b))[0];declareMayday(c);};$('carrierPark').onclick=()=>{const c=carrierForPlayer();if(c)carrierParkingRequest(c);};$('carrierInterior').onclick=toggleCarrierInterior;$('carrierTransfer').onclick=()=>transferAircraft(p.carrierAircraftLevel==='hangar'?'deck':'hangar');$('carrierLights').onclick=()=>carrierToggleLights(false);$('carrierSearch').onclick=()=>carrierToggleLights(true);
 $('waitInspect').onclick=beginWaitingInspection;$('waitAlternate').onclick=changeQueuedRunway;
 $('fuelHoldToggle').onclick=()=>{if(!fuelHoldEnabled())applyFuelHoldInputs();toggleFuelHold();};

@@ -1,4 +1,4 @@
-# AirWorks V4.9
+# AirWorks V5.0
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -188,3 +188,14 @@ Both moving carriers now support the normal airport operations workflow: request
 Carrier traffic gives airborne Mayday aircraft priority: new AI departures hold, taxiing aircraft return to stands, and airborne AI on final waves off when safe. The queue automatically issues a clearance once the deck is genuinely clear; it never clears a blocked runway. Y requests a go-around and keeps priority, and the cancel-queue button lets you transfer elsewhere. No steering or automatic braking is applied to the player for ATC. On landing, press R or Request parking / gate, follow the taxi waypoints manually and stop at the reserved stand before opening the door with B and loading or unloading with E. Airport services include maintenance/refuelling, fleet and compatible contract selection.
 
 A carrier flight-deck crash/SOS closes the runway, withdraws existing fixed-wing clearances and activates red deck closure lights. Wrecks and their recovery bay move with the ship. While parked on the carrier, use Airport services → Fleet to select the free Sentinel fire engine, then SOS dispatch to accept the deck incident. Drive to the wreck, hold E to extinguish the fire and attach the tow, drive to the turquoise recovery bay, stop both vehicles within the box and press E to finish. The runway reopens only after recovery. Helipads remain independently usable when clear. Hangar aircraft must be raised to deck level for flight/airport services. The carrier queue, parking route, fault and rescue progress are saved.
+
+## Bayworks Naval Shipyard (V5.0)
+A large coastal naval shipyard, south of Seabreeze, has two full-length carrier berths (B1/B2), concrete quays, fuel tanks and piping, working dock cranes, illuminated approach buoys, harbor tugs and mooring lines. The shipyard is marked on the regional radar; in bridge mode the radar becomes a harbor navigation map.
+
+1. Board a carrier and choose **Drive carrier**. Use W/S to set engine order, A/D or arrow keys to steer and Space to stop.
+2. In **Shipyard & Engineering**, select **Request shipyard berth**. The closest unoccupied berth is reserved and its amber tug pickup point, distance and bearing appear on the map.
+3. Navigate toward the marked pickup point. Once within range, choose **Dock with harbor tugs**. The physical tugs approach, align and slide the carrier into its berth without teleporting. Alternatively, manually approach the berth parallel to the quay, slow down, and use the same docking button for the final mooring. Cancel at any time before docking to recover manual helm control.
+4. Once MOORED, choose **Refuel ship**, **Repair hull**, or **Refuel aircraft**. Work takes time, charges only for completed work, and can be stopped. Ship fuel and hull condition are independent from the parked aircraft. A carrier with no money and low fuel can request a slow free reserve refill to 25%. Low fuel reduces the carrier's underway speed, and shore/obstacle contact damages the hull.
+5. Choose **Cast off / depart** when service is finished. Tugs move the carrier clear of the quay to the offshore pickup point; resume helm control or normal patrol. Aircraft elevators, flight deck, airport services and emergency dispatch remain functional while docked. Unattended carriers low on fuel can reserve available berths and automatically refuel/repair for their own AI operations. The shipyard is protected by collision checks; tugs hold if another vessel obstructs the channel.
+
+Mooring reservations, carrier fuel, hull condition, tug stages and ongoing servicing are saved. Older saves default to full ship fuel and hull condition. If a saved vessel was where the new quay was constructed, it can be moved a short distance offshore to preserve the ship and onboard player.
