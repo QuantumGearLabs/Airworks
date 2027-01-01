@@ -2,7 +2,7 @@ import * as T from './three.mjs';
 const $=id=>document.getElementById(id), clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), lerp=(a,b,t)=>a+(b-a)*t, rad=Math.PI/180, dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), fmt=n=>'$'+Math.round(n).toLocaleString(), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const airports=[{id:'NPT',name:'Northport International',x:0,z:0,runway:1700,kind:'International hub'},{id:'SBR',name:'Seabreeze Coastal',x:4900,z:-2800,runway:1350,kind:'Island connections'},{id:'WFR',name:'Westfield Regional',x:-4700,z:-4000,runway:1250,kind:'Regional airport'},{id:'MTN',name:'Mountain Ridge',x:-2900,z:4800,runway:1500,kind:'Cargo & rescue base'},{id:'FAL',name:'Falcon Air Base',x:2900,z:4700,runway:1950,kind:'Military aviation & training',military:true},{id:'OCE',name:'Oceanic International',x:8900,z:-5000,runway:1900,kind:'Overseas island airport',international:true}];
 const island={x:8900,z:-5000,w:3700,d:3400};
-const DECK_Y=8,SHIP_MAX=11,SHIP_CRUISE=5.5;
+const DECK_Y=20,HANGAR_Y=3,LIFT_RATE=2.5,SHIP_MAX=11,SHIP_CRUISE=5.5;
 const carriers=[{id:'CV-01',name:'Vanguard',homeX:7600,homeZ:2200,x:7600,z:2200,width:240,length:1500,heading:0},{id:'CV-02',name:'Horizon',homeX:9300,homeZ:6500,x:9300,z:6500,width:240,length:1500,heading:0}];
 function carrierLocal(c,x,z){return runwayLocal(c,x,z);}
 function carrierPoint(c,x,z){return runwayPoint(c,x,z);}
@@ -20,7 +20,9 @@ function initCarrier(c){
  Object.assign(c,{kind:'Moving naval airport',military:true,carrier:true,runway:1380,speed:SHIP_CRUISE,order:SHIP_CRUISE,helm:0,turnTimer:0});
  c.runways=[{id:c.id+'-D',airport:c.id,number:'DECK',reciprocal:'DECK-R',length:1380,width:100,heading:0}];
  c.helipads=[-620,-460,460,620].map((z,i)=>({id:c.id+'-H'+(i+1),name:'H'+(i+1),lx:76,lz:z}));c.helipad=c.helipads[0];
- c.gates=[-380,-270,-150,-55,55,150,270,380].map((z,i)=>({id:c.id+'-P'+(i+1),airport:c.id,slot:i,lx:75,lz:z}));syncCarrier(c);
+ c.gates=[-270,-200,-130,-60,60,130,200,270].map((z,i)=>({id:c.id+'-P'+(i+1),airport:c.id,slot:i,lx:75,lz:z}));
+ c.elevators=[-355,355].map((z,i)=>({id:c.id+'-L'+(i+1),name:'LIFT '+(i+1),x:76.5,z,w:65,d:72,y:DECK_Y,target:DECK_Y,owner:null}));
+ c.stairs=[{x:-108,z:-410},{x:-108,z:410}];c.lights='auto';c.searchlightsOn='auto';c.lightMats=new Map();c.shipLights=[];syncCarrier(c);
 }
 for(const c of carriers)initCarrier(c);
 function islandAt(x,z){return Math.abs(x-island.x)<island.w/2&&Math.abs(z-island.z)<island.d/2;}
@@ -97,7 +99,7 @@ const initialIncidents=()=>[
  {id:'SOS-107',kind:'search',x:-900,z:-2650,created:0},
  {id:'SOS-108',kind:'supply',x:-1350,z:4100,created:0}
 ];
-const start=()=>({x:0,z:720,y:2.0,hdg:0,pitch:0,bank:0,speed:0,vy:0,throttle:0,gear:true,flaps:false,fuel:100,cash:2500,militaryCompleted:0,waitOpsCompleted:0,refuel:null,fuelHoldSettings:null,flareCount:6,arcadeCharges:6,carrierClearance:null,carrierUntil:0,carrierRequest:null,carrierControl:null,deckWalk:null,shipStates:null,aircraft:'skylark',owned:['skylark','tender'],mission:null,ground:true,crashed:false,completed:0,time:0,worldHour:9,lightMode:'auto',lampMode:'auto',incidents:initialIncidents(),incidentTimer:0,nextIncident:75,atc:false,runwayRequest:null,holdPlan:null,approachJoin:null,atcStage:'idle',clearanceDirection:1,taxiRunway:null,taxiDirection:1,taxiPath:[],taxiIndex:0,assignedGate:null,doorOpen:false,takeoffRoll:null,landedRunway:null,landedDirection:1,airCrash:null,rotationReady:false,landingRating:'',water:0,rescueHold:false,selectedRunway:'NPT-R',clearanceRunway:null,clearanceUntil:0,clearancePad:null,autopilot:null,emergency:null,airborneSeconds:0,nextFlightEmergency:65+Math.random()*55,emergencyCount:0});
+const start=()=>({x:0,z:720,y:2.0,hdg:0,pitch:0,bank:0,speed:0,vy:0,throttle:0,gear:true,flaps:false,fuel:100,cash:2500,militaryCompleted:0,waitOpsCompleted:0,refuel:null,fuelHoldSettings:null,flareCount:6,arcadeCharges:6,carrierClearance:null,carrierUntil:0,carrierRequest:null,carrierControl:null,deckWalk:null,carrierAircraftLevel:"deck",carrierTransfer:null,shipStates:null,aircraft:'skylark',owned:['skylark','tender'],mission:null,ground:true,crashed:false,completed:0,time:0,worldHour:9,lightMode:'auto',lampMode:'auto',incidents:initialIncidents(),incidentTimer:0,nextIncident:75,atc:false,runwayRequest:null,holdPlan:null,approachJoin:null,atcStage:'idle',clearanceDirection:1,taxiRunway:null,taxiDirection:1,taxiPath:[],taxiIndex:0,assignedGate:null,doorOpen:false,takeoffRoll:null,landedRunway:null,landedDirection:1,airCrash:null,rotationReady:false,landingRating:'',water:0,rescueHold:false,selectedRunway:'NPT-R',clearanceRunway:null,clearanceUntil:0,clearancePad:null,autopilot:null,emergency:null,airborneSeconds:0,nextFlightEmergency:65+Math.random()*55,emergencyCount:0});
 let sirenOn=false,sirenCtx=null,sirenOsc=null,sirenGain=null;
 let p=start(), paused=false, menu='',tab='jobs', cameraMode=0, toastTime=8, clock=0, uiTimer=0, autosave=0, lastRadio=0, lastStatus='', activeMesh, weatherTime=0;
 let hasSavedFlight=false;const SAVE='airworks.v1.save';try{const old=JSON.parse(localStorage.getItem(SAVE));if(old&&old.version===1&&old.p&&Number.isFinite(old.p.x)&&fleet.some(f=>f.id===old.p.aircraft)){hasSavedFlight=true;p={...start(),...old.p};cameraMode=old.cameraMode||0;
@@ -164,7 +166,7 @@ function updateLighting(){
  playerLamp.position.set(p.x,p.y+.5,p.z).addScaledVector(forward,2.5*sp.scale);
  playerLamp.target.position.copy(playerLamp.position).addScaledVector(forward,sp.road?45:95);
  playerLamp.target.position.y=Math.max(.2,p.y-(sp.road?1:15));
- if(activeMesh)updateVehicleLights(activeMesh,lampOn,p.crashed?0:p.throttle);
+ if(activeMesh)updateVehicleLights(activeMesh,lampOn,p.crashed?0:p.throttle);updateShipLighting();
 }
 function setLightMode(mode){if(!['auto','day','dusk','night','dawn'].includes(mode))return;p.lightMode=mode;if(mode!=='auto')p.worldHour={day:12,dusk:18,night:0,dawn:6}[mode];updateLighting();updateTimeHUD();save(true);}
 function cycleLamp(){p.lampMode=p.lampMode==='auto'?'on':p.lampMode==='on'?'off':'auto';updateLighting();updateTimeHUD();save(true);}
@@ -179,22 +181,121 @@ const boxGeo=new T.BoxGeometry(1,1,1), sphereGeo=new T.SphereGeometry(1,16,10), 
 function mesh(g,col,x,y,z,sx,sy,sz,geo=boxGeo,extra={}){const m=new T.Mesh(geo,material(col,extra));m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m;}
 function airfieldLamp(x,y,z,color,size=1.2){lightPoints.push({x,y,z,color,size});}
 function groundBox(x,z,sx,sz,c,y=.08){return mesh(scene,c,x,y,z,sx,.12,sz)}
+const carrierInteriorLight=new T.PointLight(0xdfeef7,0,65,1.5);scene.add(carrierInteriorLight);
+function carrierLabel(g,text,x,y,z,width=25,height=4,rotation=0,col='#f4e8bd'){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;const cx=canvas.getContext('2d');cx.fillStyle='#16313e';cx.fillRect(0,0,512,96);cx.fillStyle=col;cx.font='bold 42px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text,256,48);
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rotation;m.userData.carrierLabel=text;g.add(m);return m;
+}
+function shipLamp(c,g,color,x,y,z,sx=1.5,sy=.8,sz=1.5,kind='deck'){
+ const key=color+':'+kind;let mat=c.lightMats.get(key);if(!mat){mat=new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:kind==='inside'?1.8:.8,roughness:.5});c.lightMats.set(key,mat);c.shipLights.push({mat,kind});}
+ const m=new T.Mesh(boxGeo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m;
+}
+function buildCarrierInterior(c,g){
+ c.interior=new T.Group();g.add(c.interior);const h=c.interior;c.walkObstacles=[];
+ const floor=HANGAR_Y,roof=DECK_Y;
+ const wall=(x,z,w,d,y=floor+6,height=12,color=0x6e8288)=>{mesh(h,color,x,y,z,w,height,d);c.walkObstacles.push({x,z,w,d});};
+ // The ship's lower level is above the waterline, with solid perimeter walls rather than a filled hull.
+ mesh(h,0x33444e,0,floor-.55,0,c.width-8,1.1,c.length-8);
+ for(const side of [-1,1]){
+  mesh(g,0x344c5a,side*117.5,(floor+roof)/2,0,5,roof-floor,c.length-10);
+  mesh(g,0x263b48,side*109,1.2,0,17,3.6,c.length*.95);
+  mesh(g,0x657a85,side*120,DECK_Y-2,0,.7,.8,c.length*.985);
+ }
+ for(const end of [-1,1])mesh(g,0x344c5a,0,(floor+roof)/2,end*745,c.width-8,roof-floor,10);
+ // Long central hangar with marked maintenance lanes.
+ mesh(h,0x54656b,-32,floor+.025,0,140,.05,850);
+ mesh(h,0x9f925e,28,floor+.075,0,1.4,.04,850);
+ for(const z of [-355,-240,0,240,355]){mesh(h,0x9ba89f,-41,floor+.055,z,100,.045,1.3);}
+ for(let z=-410;z<=410;z+=82){
+  for(const x of [-89,12,109]){mesh(h,0x50646c,x,roof-1.6,z,3.5,1.2,4);shipLamp(c,h,0xe8f5f3,x,roof-2.3,z,20,.25,2.2,'inside');}
+  for(const x of [-111,111])mesh(h,0x38515d,x,floor+7,z,2,13,3.5);
+ }
+ // Two maintenance stations and service shelves, leaving the lift tow corridors clear.
+ for(const z of [-250,0,250]){
+  for(const x of [-99,-82]){mesh(h,0x6b7e83,x,floor+1.6,z,10,3.1,12);mesh(h,0xb1bfc0,x,floor+3.3,z,11,.4,13);c.walkObstacles.push({x,z,w:11,d:13});}
+  mesh(h,0xdeaf46,-95,floor+1.9,z+20,5,3.8,7);c.walkObstacles.push({x:-95,z:z+20,w:5,d:7});
+ }
+ // Fore and aft passageways have real openings in the bulkheads.
+ for(const z of [-443,443]){wall(-64,z,105,4);wall(62,z,108,4);carrierLabel(h,z<0?'FLIGHT OPERATIONS':'CREW QUARTERS',0,floor+10,z+(z<0?3:-3),32,4,z<0?0:Math.PI);}
+ for(const z of [-574,575]){wall(-64,z,105,3);wall(62,z,108,3);}
+ // Crew operations room, bunks, tables, a workshop and long corridor.
+ for(const z of [-520,-660,520,660]){
+  for(const x of [-85,84]){
+   mesh(h,0x4e6572,x,floor+1.5,z,28,3,13);mesh(h,0xc3b78c,x,floor+3.2,z,28,.5,13);
+   c.walkObstacles.push({x,z,w:28,d:13});
+   if(z<0)for(let j=-1;j<=1;j++){mesh(h,0x193645,x+j*8,floor+5,z-4,6,3.6,.5);shipLamp(c,h,0x79e1c8,x+j*8,floor+5,z-3.7,4,2,.1,'inside');}
+   else {mesh(h,0xc6d0c8,x,floor+4.5,z,26,1.2,12);mesh(h,0x83949e,x,floor+5.4,z+3,8,.6,5);}
+  }
+  for(const x of [-86,0,86])shipLamp(c,h,0xf0e4c7,x,roof-1.8,z,22,.25,2,'inside');
+ }
+ for(const st of c.stairs){
+  const x=st.x,z=st.z;mesh(g,0x3b505d,x,roof+1.25,z,12,2.5,16);mesh(g,0xe2b956,x,roof+.14,z+12,11,.08,6);mesh(g,0x1d313c,x,roof+1.2,z+8,6,2.4,.4);
+  carrierLabel(g,'HANGAR',x,roof+3,z+8.5,12,2);
+  mesh(h,0x324957,x,floor+1.2,z,10,2.4,12);mesh(h,0xe6bc5a,x,floor+.1,z+11,10,.08,6);carrierLabel(h,'FLIGHT DECK',x,floor+3.5,z+6.2,13,2);
+ }
+ carrierLabel(h,'HANGAR · AIRCRAFT MAINTENANCE',-31,roof-3,-430,72,5);
+ // Two real deck openings and vertically translating lift platforms.
+ for(const e of c.elevators){
+  let el=e.group=new T.Group();g.add(el);el.position.set(e.x,e.y,e.z);
+  mesh(el,0x617178,0,-.45,0,e.w,.9,e.d);mesh(el,0xc1c9c7,0,.025,0,2,.05,e.d-8);
+  for(const side of [-1,1]){mesh(el,0xe1b54a,side*(e.w/2-2),.08,0,2,.08,e.d-3);mesh(el,0xe1b54a,0,.08,side*(e.d/2-2),e.w-3,.08,2);}
+  const shaft=new T.Group();g.add(shaft);for(const x of [-1,1])for(const z of [-1,1])mesh(shaft,0x697d87,e.x+x*(e.w/2+1.2),(floor+roof)/2,e.z+z*(e.d/2+1.2),1.7,roof-floor,1.7);
+  // Raised safety rails when the platform is not flush with the deck.
+  e.guard=new T.Group();g.add(e.guard);
+  for(const side of [-1,1]){mesh(e.guard,0xf2bd44,e.x+side*(e.w/2+.8),roof+1.0,e.z,1.3,2,e.d+2);mesh(e.guard,0xf2bd44,e.x,roof+1.0,e.z+side*(e.d/2+.8),e.w+2,2,1.3);}
+  shipLamp(c,e.guard,0xff7740,e.x-e.w/2-2,roof+2.1,e.z,2,1.5,2,'deck');e.guard.visible=false;
+  carrierLabel(g,e.name,e.x,roof+3,e.z+e.d/2+6,24,4);
+ }
+}
+function buildCarrierLights(c,g){
+ for(const x of [-98,4])for(let z=-665;z<=665;z+=30)shipLamp(c,g,0xf3f7ff,x,DECK_Y+.35,z,1.5,.55,1.5);
+ for(const end of [-1,1])for(let x=-89;x<=-5;x+=7)shipLamp(c,g,end===1?0x59ff9a:0xff4f42,x,DECK_Y+.45,end*683,1.8,.75,1.8);
+ for(let z=-630;z<=630;z+=50){shipLamp(c,g,0x438bff,28,DECK_Y+.42,z,1.6,.76,1.6);if(Math.abs(z)<545)shipLamp(c,g,0xeff6ff,-47,DECK_Y+.19,z,1.5,.3,1.5);}
+ for(const h of c.helipads)for(const x of [-30,0,30])for(const z of [-30,0,30])if(x||z)shipLamp(c,g,0x4affb6,h.lx+x,DECK_Y+.44,h.lz+z,1.6,.8,1.6);
+ for(const side of [-1,1]){
+  shipLamp(c,g,side===-1?0xff3c32:0x44ff83,side*119,DECK_Y+1,0,4,2,5,'nav');
+  for(let z=-680;z<=680;z+=80)shipLamp(c,g,0xe4d8a1,side*119,DECK_Y-1.4,z,1.1,.9,3,'deck');
+ }
+ shipLamp(c,g,0xff493b,103,DECK_Y+37,10,3,2,3,'beacon');shipLamp(c,g,0xf9f5dd,0,DECK_Y+1,746,3,2,2,'nav');
+ for(const x of [95,111])for(const z of [-35,35])shipLamp(c,g,0xffe4b2,x,DECK_Y+12.7,z,3,1,8,'deck');
+ c.searchlights=[];
+ for(const side of [-1,1]){
+  const origin=new T.Vector3(103+side*8,DECK_Y+20,side*29);
+  mesh(g,0x708089,origin.x,origin.y-1.5,origin.z,5,3,5,cylGeo);
+  const lens=shipLamp(c,g,0xe7f5ff,origin.x,origin.y,origin.z,3,3,4,'search');
+  const spot=new T.SpotLight(0xdcefff,0,280,Math.PI/12,.65,1.5);spot.position.copy(origin);g.add(spot,spot.target);
+  const beam=new T.Mesh(coneGeo,new T.MeshBasicMaterial({color:0xc9e8ff,transparent:true,opacity:.075,depthWrite:false,side:T.DoubleSide}));beam.userData.carrierBeam=true;g.add(beam);
+  c.searchlights.push({origin,spot,beam,lens,side});
+ }
+}
+function updateShipLighting(){
+ for(const c of carriers){
+  const active=c.lights==='on'||c.lights!=='off'&&nightLevel>.16,search=c.searchlightsOn==='on'||c.searchlightsOn==='auto'&&active;
+  for(const entry of c.shipLights){const k=entry.kind;entry.mat.emissiveIntensity=k==='inside'?2.1:k==='beacon'?active&&(Math.sin(p.time*3)>-.2)?4:.08:k==='search'?search?4:.04:active?k==='nav'?3.3:2.8:.08;}
+  for(const q of c.searchlights){const a=p.time*.22+q.side*1.6,tar=new T.Vector3(103+Math.sin(a)*210,DECK_Y-1,q.origin.z-Math.cos(a)*210),delta=q.origin.clone().sub(tar),len=delta.length();q.spot.target.position.copy(tar);q.spot.intensity=search?28000:0;q.beam.visible=search;q.beam.position.copy(tar).addScaledVector(delta,.5);q.beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());q.beam.scale.set(len*.20,len,len*.20);}
+ }
+ const on=carrierForPlayer(),w=p.deckWalk,inside=!!(on&&((p.carrierControl==='walk'&&w?.level==='hangar')||(!carrierCrewMode()&&(p.carrierAircraftLevel==='hangar'||p.carrierTransfer))));
+ carrierInteriorLight.intensity=inside?2200:0;if(inside){let v=carrierPoint(on,w?.level==='hangar'?w.x:carrierLocal(on,p.x,p.z).x,w?.level==='hangar'?w.z:carrierLocal(on,p.x,p.z).z);carrierInteriorLight.position.set(v.x,HANGAR_Y+9,v.z);}
+}
+
 const terrain=mesh(scene,0x6f9b5d,-3175,-1.1,0,17650,2,24000);
 const water=mesh(scene,0x246a99,8825,-.20,0,6350,.18,24000,boxGeo,{roughness:.29,metalness:.24});
 mesh(scene,0xb4b78c,island.x,-.65,island.z,island.w+55,1.00,island.d+55);
 mesh(scene,0x769a69,island.x,-.48,island.z,island.w,.82,island.d);
 for(const c of carriers){
  const g=c.group=new T.Group();scene.add(g);
- // Full raised hull and large flight deck; visible sides above the waterline.
- mesh(g,0x263744,0,1,0,c.width*.72,10,c.length*.91);
- mesh(g,0x394d5a,0,4.5,0,c.width*.91,7,c.length*.97);
- mesh(g,0x485965,0,DECK_Y-.55,0,c.width,1.1,c.length);
+ // Raised, hollow hull, with an opening for each moving lift.
+ mesh(g,0x263744,0,1,0,c.width*.90,3.5,c.length*.97);
+ buildCarrierInterior(c,g);
+ mesh(g,0x485965,-38,DECK_Y-.55,0,164,1.1,c.length);
+ mesh(g,0x485965,114.5,DECK_Y-.55,0,11,1.1,c.length);
+ for(const [a,b] of [[-750,-391],[-319,319],[391,750]])mesh(g,0x485965,76.5,DECK_Y-.55,(a+b)/2,65,1.1,b-a);
  mesh(g,0x353f47,-47,DECK_Y+.035,0,100,.07,1380);
  for(let z=-620;z<=620;z+=58)mesh(g,0xd8e1e5,-47,DECK_Y+.10,z,1.6,.04,30);
  for(const side of [-1,1]){
   mesh(g,0xe4c76c,side*(c.width/2-3),DECK_Y+.12,0,1.5,.08,c.length*.98);
   mesh(g,0xffffff,-47+side*47,DECK_Y+.08,0,1.3,.04,1380);
-  for(let z=-680;z<=680;z+=68)mesh(g,0xc1f2ff,side*(c.width/2-1.6),DECK_Y+.6,z,1.3,1,1.3,boxGeo,{emissive:0x63cdeb,emissiveIntensity:1.2});
+  for(let z=-680;z<=680;z+=68)shipLamp(c,g,0xc1f2ff,side*(c.width/2-1.6),DECK_Y+.6,z,1.3,1,1.3);
  }
  for(const end of [-1,1])for(let k=0;k<8;k++)mesh(g,0xe8edec,-47-38+k*10,DECK_Y+.12,end*645,4,.04,23);
  for(const pad of c.helipads){
@@ -212,7 +313,7 @@ for(const c of carriers){
  for(let z=-35;z<=35;z+=14)mesh(g,0x243b4c,90.7,DECK_Y+9,z,.6,2.2,8);
  // Walkable bridge entrance at the inner side of the superstructure.
  mesh(g,0x314b5c,90,DECK_Y+2,0,1,4,8);mesh(g,0xffdb7a,87,DECK_Y+.1,0,7,.08,15);
- c.wake=new T.Group();g.add(c.wake);for(let k=0;k<10;k++){const w=mesh(c.wake,0xb4e7ef,0,-.04,c.length/2+25+k*30,90+k*8,.05,5,boxGeo,{transparent:true,opacity:.32-k*.023});w.rotation.y=(k%2?.08:-.08);}
+ buildCarrierLights(c,g);c.wake=new T.Group();g.add(c.wake);for(let k=0;k<10;k++){const w=mesh(c.wake,0xb4e7ef,0,-.04,c.length/2+25+k*30,90+k*8,.05,5,boxGeo,{transparent:true,opacity:.32-k*.023});w.rotation.y=(k%2?.08:-.08);}
  syncCarrier(c);
 }
 const deckAvatar=new T.Group();scene.add(deckAvatar);deckAvatar.visible=false;
@@ -628,7 +729,7 @@ for(let i=0;i<AI_COUNT;i++)traffic.push(makeAI(i));
 const CARRIER_AI_PER_SHIP=6;
 function makeCarrierAI(c,i){
  const heli=i>=4,sp=spec(heli?(i===4?'blackhawk':'rescue'):(i%2?'lightning':'hornet')),g=makePlane(sp,true),s=heli?c.helipads[i===4?1:2]:c.gates[[1,2,5,6][i]];
- const q={i:AI_COUNT+traffic.length,from:militaryBaseIndex,to:militaryBaseIndex,legs:0,sp,g,role:heli?'Carrier helicopter':'Carrier deck operations',phase:'carrier-parked',t:0,wait:12+i*13,carrierId:c.id,deckIndex:i,station:s,local:{x:s.lx,z:s.lz,y:DECK_Y+groundHeight(sp)},speed:0,hdg:c.heading,call:c.id+' '+(i+1),parkAirport:heli?null:c.id,parkSlot:heli?null:s.slot,padId:heli?s.id:null,depId:c.runways[0].id,arrId:c.runways[0].id};Object.assign(q,carrierPoint(c,s.lx,s.lz),{y:q.local.y});g.position.set(q.x,q.y,q.z);return q;
+ const q={i:AI_COUNT+traffic.length,from:militaryBaseIndex,to:militaryBaseIndex,legs:0,sp,g,role:heli?'Carrier helicopter':'Carrier deck operations',phase:'carrier-parked',t:0,wait:12+i*13,carrierId:c.id,deckIndex:i,station:s,local:{x:s.lx,z:s.lz,y:DECK_Y+groundHeight(sp)},speed:0,hdg:c.heading,call:c.id+' '+(i+1),parkAirport:heli?null:c.id,parkSlot:heli?null:s.slot,padId:heli?s.id:null,depId:c.runways[0].id,arrId:c.runways[0].id};if(i===0){q.phase='carrier-hangar';q.local={x:-70,z:-330,y:HANGAR_Y+groundHeight(sp)};q.wait=8;}Object.assign(q,carrierPoint(c,q.local.x,q.local.z),{y:q.local.y});g.position.set(q.x,q.y,q.z);return q;
 }
 for(const c of carriers)for(let i=0;i<CARRIER_AI_PER_SHIP;i++)traffic.push(makeCarrierAI(c,i));
 function carrierAIPath(q,phase,points){
@@ -638,16 +739,33 @@ function carrierAIMove(q,dt,speed){
  let remain=dt*speed,pts=q.deckPath||[];while(remain>0&&q.deckStep<pts.length){const v=pts[q.deckStep],l=q.local,dx=v.x-l.x,dz=v.z-l.z,dy=v.y-l.y,d=Math.hypot(dx,dz,dy);if(d<.02){q.deckStep++;continue;}const move=Math.min(remain,d);l.x+=dx*move/d;l.z+=dz*move/d;l.y+=dy*move/d;remain-=move;if(Math.hypot(dx,dz)>.02)q.localHeading=Math.atan2(dx,-dz);if(move>=d-.02)q.deckStep++;}
  q.speed=speed;return q.deckStep>=pts.length;
 }
+function requestAICarrierLift(q,c,to){
+ const e=c.elevators[0],source=to==='deck'?'hangar':'deck';
+ if(e.owner||p.carrierTransfer?.carrierId===c.id||p.carrierClearance===c.id||p.carrierRequest===c.id||carrierRunwayBusy(c))return false;
+ if(p.ground&&carrierForPlayer()===c&&p.carrierAircraftLevel==='deck'&&Math.hypot(p.x-q.station.x,p.z-q.station.z)<35)return false;
+ e.owner='ai:'+q.call;e.target=source==='deck'?DECK_Y:HANGAR_Y;q.liftId=e.id;q.liftFrom=source;q.liftTo=to;q.phase='carrier-lift-call';q.t=0;q.speed=0;return true;
+}
+function carrierAILift(q,c,dt){
+ const e=carrierElevator(c,q.liftId),s=q.station,l=q.local,gh=groundHeight(q.sp),fromY=q.liftFrom==='deck'?DECK_Y:HANGAR_Y,toY=q.liftTo==='deck'?DECK_Y:HANGAR_Y;
+ if(!e)return;const pt=(x,z,y)=>({x,z,y:y+gh});e.owner='ai:'+q.call;
+ if(q.phase==='carrier-lift-call'&&Math.abs(e.y-fromY)<.02)carrierAIPath(q,'carrier-lift-tow',[pt(28,l.z,fromY),pt(28,e.z,fromY),pt(e.x,e.z,fromY)]);
+ if(q.phase==='carrier-lift-tow'&&carrierAIMove(q,dt,22)){q.phase='carrier-lift';e.target=toY;}
+ if(q.phase==='carrier-lift'){l.x=e.x;l.z=e.z;l.y=e.y+gh;q.localHeading=0;q.speed=0;if(Math.abs(e.y-toY)<.02)carrierAIPath(q,'carrier-lift-park',q.liftTo==='deck'?[pt(28,e.z,toY),pt(28,s.lz,toY),pt(s.lx,s.lz,toY)]:[pt(28,e.z,toY),pt(28,-330,toY),pt(-70,-330,toY)]);}
+ if(q.phase==='carrier-lift-park'&&carrierAIMove(q,dt,22)){q.phase=q.liftTo==='deck'?'carrier-parked':'carrier-hangar';q.t=0;q.wait=14;q.hangarDue=false;q.speed=0;e.owner=null;q.liftId=null;}
+}
+
 function carrierAI(q,dt){
  const c=portById(q.carrierId),s=q.station,base=DECK_Y+groundHeight(q.sp),pt=(x,z,y=base)=>({x,z,y}),l=q.local,heli=q.sp.heli;
- const playerOn=carrierForPlayer()===c,playerClear=p.carrierClearance===c.id,playerRun=playerOn&&!spec(p.aircraft).heli&&runwayContains(c.runways[0],p.x,p.z,5,15);
- const blocked=()=>carrierRunwayBusy(c)&&!['carrier-taxiout','carrier-launch','carrier-final','carrier-taxiin'].includes(q.phase)||playerRun||playerClear&&!spec(p.aircraft).heli||p.carrierRequest===c.id&&!spec(p.aircraft).heli;
- if(q.phase==='carrier-parked'){
+ const playerOn=carrierForPlayer()===c&&p.carrierAircraftLevel!=='hangar',playerClear=p.carrierClearance===c.id,playerRun=playerOn&&!spec(p.aircraft).heli&&runwayContains(c.runways[0],p.x,p.z,5,15);
+ const blocked=()=>carrierTowBlocksRunway(c)||carrierRunwayBusy(c)&&!['carrier-taxiout','carrier-launch','carrier-final','carrier-taxiin'].includes(q.phase)||playerRun||playerClear&&!spec(p.aircraft).heli||p.carrierRequest===c.id&&!spec(p.aircraft).heli;
+ if(q.phase==='carrier-hangar'){q.speed=0;q.t+=dt;if(q.t>=q.wait)requestAICarrierLift(q,c,'deck');}
+ else if(q.phase.startsWith('carrier-lift'))carrierAILift(q,c,dt);
+ else if(q.phase==='carrier-parked'){
   q.speed=0;q.t+=dt;q.localHeading=0;
   const stationBlocked=playerOn&&dist(p,s)<35;
   if(q.t>=q.wait&&!stationBlocked){
    if(heli){if(!(playerClear&&spec(p.aircraft).heli&&p.carrierPadId===s.id)){carrierAIPath(q,'carrier-vertical',[pt(s.lx,s.lz,base+160)]);}}
-   else if(!blocked()){carrierAIPath(q,'carrier-taxiout',[pt(28,s.lz),pt(28,610),pt(-47,610)]);}
+   else if(!blocked()){if(q.hangarDue&&q.deckIndex===0){requestAICarrierLift(q,c,'hangar');}else carrierAIPath(q,'carrier-taxiout',[pt(28,s.lz),pt(28,610),pt(-47,610)]);}
   }
  }else if(q.phase==='carrier-taxiout'){
   if(carrierAIMove(q,dt,18)){q.phase='carrier-launch';q.t=0;q.deckPath=null;}
@@ -672,7 +790,7 @@ function carrierAI(q,dt){
   if(playerRun&&l.y>base+14){carrierAIPath(q,'carrier-circuit',[pt(-47,-1700,base+360),pt(-1400,-1100,base+350+q.deckIndex*45),pt(-1400,1600,base+350+q.deckIndex*45),pt(-47,2200,base+135)]);}
   else if(carrierAIMove(q,dt,q.deckStep<3?75:34)){carrierAIPath(q,'carrier-taxiin',[pt(28,-560),pt(28,s.lz),pt(s.lx,s.lz)]);}
  }else if(q.phase==='carrier-taxiin'){
-  if(carrierAIMove(q,dt,18)){q.phase='carrier-parked';q.t=0;q.wait=23+q.deckIndex*9;}
+  if(carrierAIMove(q,dt,18)){q.phase='carrier-parked';q.t=0;q.wait=23+q.deckIndex*9;q.legs++;if(q.deckIndex===0&&q.legs%2===1)q.hangarDue=true;}
  }
  // Retain parking reservations for the same ship stand across all phases.
  const v=carrierPoint(c,l.x,l.z);q.x=v.x;q.z=v.z;q.y=l.y;q.hdg=wrap(c.heading+(q.localHeading||0));q.g.position.set(q.x,q.y,q.z);q.g.rotation.set(q.phase==='carrier-launch'?.06:0,-q.hdg,0,'YXZ');q.g.visible=true;q.g.userData.wheels.visible=heli||q.y<DECK_Y+25;animateRotors(q.g,dt,q.phase==='carrier-parked'?.12:.65);
@@ -685,7 +803,7 @@ function trafficOnRunway(r,exclude=null){
 }
 function emergencyReserved(r){return !!(p.emergency?.declared&&p.atc&&p.clearanceRunway===r.id&&p.clearanceUntil>p.time&&!p.crashed);}
 function playerRunwayReserved(r){if(portById(r.airport)?.carrier)return p.carrierClearance===r.airport&&!spec(p.aircraft).heli&&!p.crashed;return !!(p.atc&&p.clearanceRunway===r.id&&p.clearanceUntil>p.time&&!p.crashed);}
-function playerOnRunway(r){return !p.crashed&&p.ground&&runwayContains(r,p.x,p.z,12,28);}
+function playerOnRunway(r){return !p.crashed&&p.ground&&p.carrierAircraftLevel!=='hangar'&&runwayContains(r,p.x,p.z,12,28);}
 function runwayBusy(r,exclude=null,ignorePlayer=false){if(r.runways)r=r.runways[0];return runwayIncident(r)||trafficOnRunway(r,exclude)||(!ignorePlayer&&(playerOnRunway(r)||emergencyReserved(r)||(playerRunwayReserved(r))));}
 function nearestAirport(){return playerAirports().reduce((a,b)=>Math.min(dist(p,a),...a.runways.map(r=>dist(p,r)))<Math.min(dist(p,b),...b.runways.map(r=>dist(p,r)))?a:b);}
 function airportOnGround(){if(!p.ground||p.crashed||Math.abs(p.speed)>=2.5)return null;const deck=carrierAt(p.x,p.z);if(deck)return carrierCompatible(spec(p.aircraft))?deck:null;const a=nearestAirport();if(a.carrier)return null;return p.ground&&Math.abs(p.speed)<2.5&&(dist(p,a)<a.runway/2+460||a.runways.some(r=>runwayContains(r,p.x,p.z,240,260))||p.x>=a.fieldBounds.minX&&p.x<=a.fieldBounds.maxX&&p.z>=a.fieldBounds.minZ&&p.z<=a.fieldBounds.maxZ)?a:null;}
@@ -1374,7 +1492,7 @@ function emergencyTarget(){
 function navigationTarget(){return carrierNavigation()||holdingTarget()||activeApproachJoin()||emergencyTarget()||refuelTarget()||airportNavigation()||missionTarget();}
 function crash(cause){
  if(p.crashed)return;const airborne=!p.ground&&agl()>12;const speed=p.speed;
- p.autopilot=null;p.refuel=null;p.carrierControl=null;p.deckWalk=null;p.carrierRequest=null;p.carrierClearance=null;p.crashed=true;p.speed=0;p.vy=0;p.throttle=0;p.cash=Math.max(0,p.cash-200);p.doorOpen=false;clearPlayerClearance();
+ clearCarrierTransfer();p.carrierAircraftLevel='deck';p.autopilot=null;p.refuel=null;p.carrierControl=null;p.deckWalk=null;p.carrierRequest=null;p.carrierClearance=null;p.crashed=true;p.speed=0;p.vy=0;p.throttle=0;p.cash=Math.max(0,p.cash-200);p.doorOpen=false;clearPlayerClearance();
  if(airborne){cameraMode=0;$('camera').textContent='Camera · Chase';p.airCrash={vx:Math.sin(p.hdg)*speed*.62,vz:-Math.cos(p.hdg)*speed*.62,vy:-8,spin:0};toast(cause+' — aircraft falling, emergency services notified.');radio('MAYDAY: aircraft lost control.');save(true);return;}
  p.ground=true;p.bank=.42;toast(cause+' — recovery is available.');showRecovery();
 }
@@ -1446,12 +1564,99 @@ function updateFuelHoldUI(){
  $('fuelHoldStatus').textContent=active?(stable?'HOLDING TARGETS':'ADJUSTING · '+Math.round(speedErr)+' kt / '+Math.round(altErr)+' ft error')+(stable?' · steer manually':' · steer manually'):'Set targets, then M. Steer normally; W/S, pitch or Space returns to manual.';
  $('fuelHoldStatus').classList.toggle('ready',stable);
 }
-function carrierSurface(s=spec(p.aircraft),x=p.x,z=p.z){return groundHeight(s)+(carrierAt(x,z)?DECK_Y:0);}
-function saveCarrierStates(){p.shipStates=carriers.map(c=>({id:c.id,x:c.x,z:c.z,heading:c.heading,speed:c.speed,order:c.order,helm:c.helm}));}
+function carrierElevator(c,id){return c?.elevators.find(e=>e.id===id);}
+function elevatorContains(e,x,z,pad=0){return Math.abs(x-e.x)<=e.w/2+pad&&Math.abs(z-e.z)<=e.d/2+pad;}
+function aircraftFloor(c=carrierForPlayer()){
+ if(!c)return 0;const t=p.carrierTransfer,e=t&&carrierElevator(c,t.liftId);
+ if(t?.stage==='lift'&&e)return e.y;
+ return p.carrierAircraftLevel==='hangar'?HANGAR_Y:DECK_Y;
+}
+function tickCarrierElevators(c,dt){
+ for(const e of c.elevators){
+  if(e.owner==='player'&&p.carrierTransfer?.liftId!==e.id)e.owner=null;
+  if(e.owner?.startsWith('ai:')&&!traffic.some(q=>e.owner==='ai:'+q.call&&q.liftId===e.id&&q.phase.startsWith('carrier-lift')))e.owner=null;
+  const d=e.target-e.y;e.y+=Math.sign(d)*Math.min(Math.abs(d),dt*LIFT_RATE);e.group.position.y=e.y;e.guard.visible=e.y<DECK_Y-.08;
+ }
+}
+function clearCarrierTransfer(){
+ const c=carrierForPlayer(),t=p.carrierTransfer,e=t&&carrierElevator(c,t.liftId);if(e?.owner==='player')e.owner=null;
+ p.carrierTransfer=null;
+}
+function carrierTransferPath(t,stage,path){t.stage=stage;t.path=path;t.index=0;}
+function transferAircraft(to){
+ const c=carrierForPlayer();if(!c||p.crashed||Math.abs(p.speed)>1.5||!carrierCompatible(spec(p.aircraft))||p.carrierTransfer)return false;
+ const from=p.carrierAircraftLevel==='hangar'?'hangar':'deck';if(to===from)return false;
+ const l=carrierLocal(c,p.x,p.z),e=c.elevators.filter(v=>!v.owner).sort((a,b)=>Math.hypot(a.x-l.x,a.z-l.z)-Math.hypot(b.x-l.x,b.z-l.z))[0];
+ if(!e){toast('Both aircraft elevators are occupied. Wait for a free lift.');return false;}
+ if(p.carrierControl==='walk'&&elevatorContains(e,p.deckWalk.x,p.deckWalk.z,1)){toast('Step clear of the elevator before aircraft transfer.');return false;}
+ e.owner='player';e.target=from==='deck'?DECK_Y:HANGAR_Y;p.carrierTransfer={carrierId:c.id,liftId:e.id,from,to,stage:carrierRunwayBusy(c)?'wait':'call',path:[],index:0};p.speed=0;p.throttle=0;p.autopilot=null;p.carrierClearance=null;p.carrierRequest=null;p.carrierRollStart=null;clearPlayerClearance();
+ p.doorOpen=false;save(true);toast(e.name+' called — moving aircraft to the '+to+'.');return true;
+}
+function tickAircraftTransfer(c,dt){
+ const t=p.carrierTransfer;if(!t||t.carrierId!==c.id)return;
+ const e=carrierElevator(c,t.liftId);if(!e){p.carrierTransfer=null;return;}e.owner='player';
+ const fromY=t.from==='deck'?DECK_Y:HANGAR_Y,toY=t.to==='deck'?DECK_Y:HANGAR_Y;
+ const loc=carrierLocal(c,p.x,p.z),s=spec(p.aircraft);if(t.stage==='wait'){if(carrierRunwayBusy(c))return;t.stage='call';}
+ if(t.stage==='call'&&Math.abs(e.y-fromY)<.02){
+  const path=[{x:28,z:loc.z},{x:28,z:e.z},{x:e.x,z:e.z}];carrierTransferPath(t,'tow',path);
+ }
+ if(t.stage==='tow'||t.stage==='park'){
+  let remain=dt*24,l={...loc};
+  while(remain>0&&t.index<t.path.length){
+   const v=t.path[t.index],dx=v.x-l.x,dz=v.z-l.z,d=Math.hypot(dx,dz);if(d<.02){t.index++;continue;}
+   const dist=Math.min(d,remain);l.x+=dx*dist/d;l.z+=dz*dist/d;remain-=dist;p.hdg=wrap(c.heading+Math.atan2(dx,-dz));if(dist>=d-.02)t.index++;
+  }
+  Object.assign(p,carrierPoint(c,l.x,l.z));p.y=(t.stage==='tow'?fromY:toY)+groundHeight(s);
+  if(t.index>=t.path.length){
+   if(t.stage==='tow'){p.hdg=c.heading;t.stage='lift';e.target=toY;toast(e.name+' · aircraft elevator '+(t.to==='deck'?'raising':'lowering')+'.');}
+   else{p.carrierAircraftLevel=t.to;p.hdg=c.heading;p.carrierTransfer=null;e.owner=null;p.speed=0;p.throttle=0;save(true);toast(t.to==='deck'?'Aircraft on the flight deck — ready for ATC.':'Aircraft safely stored in the hangar.');}
+  }
+ }
+ if(t.stage==='lift'){
+  Object.assign(p,carrierPoint(c,e.x,e.z));p.y=e.y+groundHeight(s);p.hdg=c.heading;
+  if(Math.abs(e.y-toY)<.02){p.carrierAircraftLevel=t.to;const stand=c.gates.find(g=>g.slot===(e.z<0?0:7));carrierTransferPath(t,'park',t.to==='deck'?[{x:28,z:e.z},{x:28,z:stand.lz},{x:stand.lx,z:stand.lz}]:[{x:28,z:e.z},{x:-37,z:e.z}]);}
+ }
+}
+function carrierTowBlocksRunway(c){
+ return !!(p.carrierTransfer?.carrierId===c.id&&(p.carrierTransfer.from==='deck'||p.carrierTransfer.to==='deck'));
+}
+function walkLevel(){return p.deckWalk?.level==='hangar'?'hangar':'deck';}
+function nearestCarrierStair(c,w=p.deckWalk){
+ return c.stairs.slice().sort((a,b)=>Math.hypot(a.x-w.x,a.z-w.z)-Math.hypot(b.x-w.x,b.z-w.z))[0];
+}
+function toggleCarrierInterior(){
+ const c=carrierForPlayer();if(!c||p.crashed||p.carrierControl==='bridge')return false;
+ if(!carrierCrewMode()&&!exitCarrierAircraft())return false;
+ const w=p.deckWalk,st=nearestCarrierStair(c,w),lower=walkLevel()==='hangar';
+ w.x=st.x;w.z=st.z+14;w.hdg=0;w.level=lower?'deck':'hangar';camera.position.set(...[carrierPoint(c,w.x,w.z).x,(lower?DECK_Y:HANGAR_Y)+2,carrierPoint(c,w.x,w.z).z]);save(true);
+ toast(lower?'Flight deck — W/S walk, E at stairs or bridge.':'Inside the carrier — explore the hangar, operations room and crew quarters. W/S walk, A/D steer.');return true;
+}
+function carrierWalkAllowed(c,w,x,z){
+ if(walkLevel()==='hangar'){
+  if(Math.abs(x)>113||Math.abs(z)>737)return false;
+  if(c.walkObstacles.some(b=>Math.abs(x-b.x)<b.w/2+.8&&Math.abs(z-b.z)<b.d/2+.8))return false;
+  if(c.elevators.some(e=>elevatorContains(e,x,z,1)&&(Math.abs(e.target-e.y)>.03||e.owner)))return false;
+  return true;
+ }
+ if(x>90&&Math.abs(z)<51)return false;
+ if(c.elevators.some(e=>elevatorContains(e,x,z,1)&&(e.y<DECK_Y-.08||e.owner)))return false;
+ return true;
+}
+function carrierArea(c,w=p.deckWalk){
+ if(!w||walkLevel()!=='hangar')return 'FLIGHT DECK';
+ if(w.z<-574)return 'OPERATIONS ROOM';if(w.z<-443)return 'FORWARD PASSAGE';if(w.z>574)return 'CREW QUARTERS';if(w.z>443)return 'CREW MESS';return 'AIRCRAFT HANGAR';
+}
+function carrierToggleLights(search=false){
+ const c=carrierForPlayer();if(!c)return;const k=search?'searchlightsOn':'lights';c[k]=c[k]==='auto'?'on':c[k]==='on'?'off':'auto';updateShipLighting();save(true);toast((search?'Searchlights':'Ship lights')+' · '+c[k].toUpperCase());
+}
+
+function carrierSurface(s=spec(p.aircraft),x=p.x,z=p.z){const c=carrierAt(x,z);return groundHeight(s)+(c?(p.ground&&x===p.x&&z===p.z?aircraftFloor(c):DECK_Y):0);}
+function saveCarrierStates(){p.shipStates=carriers.map(c=>({id:c.id,x:c.x,z:c.z,heading:c.heading,speed:c.speed,order:c.order,helm:c.helm,lights:c.lights,searchlightsOn:c.searchlightsOn,elevators:c.elevators.map(e=>({id:e.id,y:e.y,target:e.target}))}));}
 function restoreCarrierStates(){
- for(const c of carriers){const v=p.shipStates?.find(s=>s.id===c.id);if(v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Number.isFinite(v.heading)&&shipSafe(c,v.x,v.z,v.heading)){Object.assign(c,{x:v.x,z:v.z,heading:wrap(v.heading),speed:clamp(Number(v.speed)||0,0,SHIP_MAX),order:clamp(Number(v.order)||0,0,SHIP_MAX),helm:clamp(Number(v.helm)||0,-1,1)});syncCarrier(c);}}
- if(p.ground&&carrierAt(p.x,p.z))p.y=carrierSurface();
- if(p.carrierControl&&(!carrierAt(p.x,p.z)||!p.deckWalk)){p.carrierControl=null;p.deckWalk=null;}
+ for(const c of carriers){const v=p.shipStates?.find(s=>s.id===c.id);if(v&&Number.isFinite(v.x)&&Number.isFinite(v.z)&&Number.isFinite(v.heading)&&shipSafe(c,v.x,v.z,v.heading)){Object.assign(c,{x:v.x,z:v.z,heading:wrap(v.heading),speed:clamp(Number(v.speed)||0,0,SHIP_MAX),order:clamp(Number(v.order)||0,0,SHIP_MAX),helm:clamp(Number(v.helm)||0,-1,1)});syncCarrier(c);c.lights=['auto','on','off'].includes(v.lights)?v.lights:'auto';c.searchlightsOn=['auto','on','off'].includes(v.searchlightsOn)?v.searchlightsOn:'auto';for(const e of c.elevators){const old=v.elevators?.find(f=>f.id===e.id);if(old&&Number.isFinite(old.y)&&Number.isFinite(old.target)){e.y=clamp(old.y,HANGAR_Y,DECK_Y);e.target=clamp(old.target,HANGAR_Y,DECK_Y);e.group.position.y=e.y;e.guard.visible=e.y<DECK_Y-.08;}}}}
+ const deck=carrierAt(p.x,p.z),t=p.carrierTransfer,e=t&&carrierElevator(deck,t.liftId);if(!deck||!p.ground){p.carrierAircraftLevel='deck';p.carrierTransfer=null;}else if(t&&e&&t.carrierId===deck.id){e.owner='player';}else p.carrierTransfer=null;
+ if(p.ground&&deck)p.y=carrierSurface();
+ if(p.carrierControl&&(!carrierAt(p.x,p.z)||!p.deckWalk)){p.carrierControl=null;p.deckWalk=null;}if(p.deckWalk)p.deckWalk.level=p.deckWalk.level==='hangar'?'hangar':'deck';
 }
 function shipSafe(c,x,z,h){
  // Entire rotating hull must stay within the navigable water, clear of the island and other ships.
@@ -1466,11 +1671,12 @@ function carrierCrewMode(){return p.carrierControl==='walk'||p.carrierControl===
 function carrierLandingDeck(){return carriers.find(c=>c.id===p.carrierClearance);}
 function carrierPad(c,id){return c.helipads.find(a=>a.id===id)||c.helipad;}
 function carrierPadBusy(c,pad){return traffic.some(q=>q.carrierId===c.id&&!['wrecked','crashing'].includes(q.phase)&&q.sp.heli&&q.padId===pad.id&&['carrier-parked','carrier-vertical','carrier-heliland'].includes(q.phase));}
-function carrierRunwayBusy(c){return traffic.some(q=>q.carrierId===c.id&&!q.sp.heli&&['carrier-taxiout','carrier-launch','carrier-final','carrier-taxiin'].includes(q.phase));}
+function carrierRunwayBusy(c){return traffic.some(q=>q.carrierId===c.id&&!q.sp.heli&&(['carrier-taxiout','carrier-launch','carrier-final','carrier-taxiin'].includes(q.phase)||q.phase.startsWith('carrier-lift')));}
 function carrierLandingPad(c){return c.helipads.find(a=>!carrierPadBusy(c,a))||null;}
 function carrierClearanceRequest(c){
  const s=spec(p.aircraft);if(!carrierCompatible(s)){toast('This aircraft is too large for the carrier. Use a land airport.');return false;}
  if(carrierCrewMode())return false;
+ if(p.carrierTransfer||p.carrierAircraftLevel==='hangar'){toast('Raise the aircraft to the flight deck before requesting ATC.');return false;}
  if(p.carrierClearance===c.id&&p.carrierUntil>p.time){toast(c.id+' Deck: clearance already granted.');return true;}
  if(p.ground&&p.doorOpen){toast('Close the aircraft door before requesting launch.');return false;}
  const pad=s.heli?carrierLandingPad(c):null,busy=s.heli?!pad:carrierRunwayBusy(c);
@@ -1500,37 +1706,38 @@ function tickCarriers(dt){
   const nx=c.x+Math.sin(hdg)*c.speed*dt,nz=c.z-Math.cos(hdg)*c.speed*dt;
   if(shipSafe(c,nx,nz,hdg)){c.x=nx;c.z=nz;c.heading=hdg;}
   else{c.speed=0;c.order=0;const safeTurn=wrap(c.heading+dt*.14);if(shipSafe(c,c.x,c.z,safeTurn))c.heading=safeTurn;else{const alternate=wrap(c.heading-dt*.14);if(shipSafe(c,c.x,c.z,alternate))c.heading=alternate;}if(control&&deck===c&&p.carrierControl==='bridge'&&dt>0&&Math.floor(p.time)!==Math.floor(p.time-dt))toast('Shallow water / navigation limit — turn away.');}
-  syncCarrier(c);if(c.wake)c.wake.visible=c.speed>.7;
-  if(local){Object.assign(p,carrierPoint(c,local.x,local.z));p.hdg=wrap(p.hdg+wrap(c.heading-oldH));p.y=carrierSurface();}
+  syncCarrier(c);tickCarrierElevators(c,dt);if(c.wake)c.wake.visible=c.speed>.7;
+  if(local){Object.assign(p,carrierPoint(c,local.x,local.z));p.hdg=wrap(p.hdg+wrap(c.heading-oldH));p.y=carrierSurface();tickAircraftTransfer(c,dt);}
  }
  if(p.carrierClearance&&p.carrierUntil&&p.time>=p.carrierUntil){p.carrierClearance=null;p.carrierPadId=null;p.carrierRollStart=null;}
  if(p.carrierRequest&&!control){const c=portById(p.carrierRequest);if(!c||dist(p,c)>4500||p.crashed)p.carrierRequest=null;else if(spec(p.aircraft).heli?carrierLandingPad(c):!carrierRunwayBusy(c))carrierClearanceRequest(c);}
  if(control&&deck&&p.carrierControl==='walk'){
   const w=p.deckWalk,turn=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0),move=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
   w.hdg=wrap(w.hdg+turn*dt*1.9);const nx=clamp(w.x+Math.sin(w.hdg)*move*dt*7,-deck.width/2+3,deck.width/2-3),nz=clamp(w.z-Math.cos(w.hdg)*move*dt*7,-deck.length/2+3,deck.length/2-3);
-  if(!(nx>90&&Math.abs(nz)<51)){w.x=nx;w.z=nz;}
+  if(carrierWalkAllowed(deck,w,nx,nz)){w.x=nx;w.z=nz;}
  }
 }
 function exitCarrierAircraft(){
- const c=carrierForPlayer();if(!c||p.crashed||Math.abs(p.speed)>1.5||carrierCrewMode()){toast('Stop your aircraft on the carrier before exiting.');return false;}
+ const c=carrierForPlayer();if(!c||p.crashed||Math.abs(p.speed)>1.5||carrierCrewMode()||p.carrierTransfer){toast('Stop your aircraft on the carrier before exiting.');return false;}
  p.throttle=0;p.speed=0;p.autopilot=null;p.carrierClearance=null;p.carrierRequest=null;clearPlayerClearance();const pos=carrierLocal(c,p.x,p.z);
- p.carrierControl='walk';p.deckWalk={x:clamp(pos.x+7,-c.width/2+3,c.width/2-3),z:pos.z,hdg:wrap(p.hdg-c.heading)};p.doorOpen=true;save(true);toast('On deck — W/S to walk, A/D to turn. E near aircraft/bridge, or use deck controls.');return true;
+ p.carrierControl='walk';p.deckWalk={x:clamp(pos.x+7,-c.width/2+3,c.width/2-3),z:pos.z,hdg:wrap(p.hdg-c.heading),level:p.carrierAircraftLevel==='hangar'?'hangar':'deck'};p.doorOpen=true;save(true);toast('On deck — W/S to walk, A/D to turn. E near aircraft/bridge, or use deck controls.');return true;
 }
 function boardCarrierAircraft(){
- if(!carrierCrewMode()||!carrierForPlayer())return false;p.carrierControl=null;p.deckWalk=null;p.doorOpen=false;p.speed=0;p.throttle=0;deckAvatar.visible=false;save(true);toast('Back in your parked aircraft.');return true;
+ if(!carrierCrewMode()||!carrierForPlayer()||p.carrierTransfer)return false;p.carrierControl=null;p.deckWalk=null;p.doorOpen=false;p.speed=0;p.throttle=0;deckAvatar.visible=false;save(true);toast('Back in your parked aircraft.');return true;
 }
 function takeCarrierHelm(){
  const c=carrierForPlayer();if(!c||p.crashed||Math.abs(p.speed)>1.5)return false;if(!carrierCrewMode()&&!exitCarrierAircraft())return false;
- p.carrierControl='bridge';p.deckWalk={x:87,z:0,hdg:0};c.order=c.speed;save(true);toast('Bridge control — W/S engine order, A/D or arrows steer, Space stops.');return true;
+ p.carrierControl='bridge';p.deckWalk={x:87,z:0,hdg:0,level:'deck'};c.order=c.speed;save(true);toast('Bridge control — W/S engine order, A/D or arrows steer, Space stops.');return true;
 }
-function leaveCarrierHelm(){if(p.carrierControl!=='bridge')return false;p.carrierControl='walk';p.deckWalk={x:87,z:0,hdg:0};save(true);toast('On deck beside the bridge.');return true;}
-function carrierInteract(){const c=carrierForPlayer();if(!c||!carrierCrewMode())return false;if(p.carrierControl==='bridge'){leaveCarrierHelm();return true;}const w=p.deckWalk,l=carrierLocal(c,p.x,p.z);if(Math.hypot(w.x-l.x,w.z-l.z)<15)boardCarrierAircraft();else if(Math.hypot(w.x-87,w.z)<18)takeCarrierHelm();else toast('Walk to your aircraft or the marked bridge entrance and press E.');return true;}
+function leaveCarrierHelm(){if(p.carrierControl!=='bridge')return false;p.carrierControl='walk';p.deckWalk={x:87,z:0,hdg:0,level:'deck'};save(true);toast('On deck beside the bridge.');return true;}
+function carrierInteract(){const c=carrierForPlayer();if(!c||!carrierCrewMode())return false;if(p.carrierControl==='bridge'){leaveCarrierHelm();return true;}const w=p.deckWalk,l=carrierLocal(c,p.x,p.z),st=nearestCarrierStair(c,w),same=walkLevel()===(p.carrierAircraftLevel==='hangar'?'hangar':'deck');
+ if(Math.hypot(w.x-st.x,w.z-(st.z+12))<20)toggleCarrierInterior();else if(same&&Math.hypot(w.x-l.x,w.z-l.z)<15&&!p.carrierTransfer)boardCarrierAircraft();else if(walkLevel()==='deck'&&Math.hypot(w.x-87,w.z)<18)takeCarrierHelm();else {const e=c.elevators.find(e=>Math.hypot(w.x-e.x,w.z-e.z)<50);if(e)transferAircraft(p.carrierAircraftLevel==='hangar'?'deck':'hangar');else toast('E at the stairs, your aircraft, bridge or an aircraft elevator.');}return true;}
 function drawCarrierCrew(dt){
  const c=carrierForPlayer();deckAvatar.visible=!!(c&&p.carrierControl==='walk');if(!c||!carrierCrewMode())return false;
  let pos,offset,target;
  if(p.carrierControl==='bridge'){const v=carrierPoint(c,103,-15);pos=new T.Vector3(v.x,DECK_Y+18,v.z);const forward=new T.Vector3(Math.sin(c.heading),0,-Math.cos(c.heading));offset=cameraMode===1?pos.clone().addScaledVector(forward,24):pos.clone().addScaledVector(forward,-c.length*.52).add(new T.Vector3(0,210,0));target=pos.clone().addScaledVector(forward,170);}
- else{const w=p.deckWalk,v=carrierPoint(c,w.x,w.z),hdg=c.heading+w.hdg;deckAvatar.position.set(v.x,DECK_Y,v.z);deckAvatar.rotation.y=-hdg;pos=new T.Vector3(v.x,DECK_Y+1.6,v.z);const forward=new T.Vector3(Math.sin(hdg),0,-Math.cos(hdg));offset=pos.clone().addScaledVector(forward,cameraMode===1?.4:-9).add(new T.Vector3(0,cameraMode===1?.2:5,0));target=pos.clone().addScaledVector(forward,18);if(cameraMode===1)deckAvatar.visible=false;}
- if(cameraMode===1)camera.position.copy(offset);else camera.position.lerp(offset,1-Math.exp(-dt*6));camera.up.set(0,1,0);camera.lookAt(target);return true;
+ else{const w=p.deckWalk,v=carrierPoint(c,w.x,w.z),hdg=c.heading+w.hdg,low=walkLevel()==='hangar',floor=low?HANGAR_Y:DECK_Y;deckAvatar.position.set(v.x,floor,v.z);deckAvatar.rotation.y=-hdg;pos=new T.Vector3(v.x,floor+1.65,v.z);const forward=new T.Vector3(Math.sin(hdg),0,-Math.cos(hdg));const back=low?3.5:9,camX=w.x-Math.sin(w.hdg)*back,camZ=w.z+Math.cos(w.hdg)*back,first=cameraMode===1||low&&!carrierWalkAllowed(c,w,camX,camZ);offset=pos.clone().addScaledVector(forward,first?.4:-back).add(new T.Vector3(0,first?.15:low?2:5,0));target=pos.clone().addScaledVector(forward,low?12:18);if(first)deckAvatar.visible=false;}
+ if(cameraMode===1||p.carrierControl==='walk'&&walkLevel()==='hangar')camera.position.copy(offset);else camera.position.lerp(offset,1-Math.exp(-dt*6));camera.up.set(0,1,0);camera.lookAt(target);return true;
 }
 function carrierNavigation(){
  const c=carrierLandingDeck()||carrierForPlayer()||portById(p.carrierRequest);if(!c||!c.carrier||carrierCrewMode())return null;if(p.carrierRequest===c.id&&!p.ground)return {...carrierPoint(c,-850,1500),kind:'carrier',id:c.id+' HOLD CLEAR',altitude:250};
@@ -1538,7 +1745,7 @@ function carrierNavigation(){
  if(!p.ground&&p.carrierClearance===c.id){if(spec(p.aircraft).heli)return {...carrierPad(c,p.carrierPadId),kind:'carrier',altitude:DECK_Y};return {...c.runways[0],kind:'carrier',altitude:DECK_Y};}return null;
 }
 function positionOnCarrier(c,site,dir=1){
- if(carrierForPlayer()!==c||Math.abs(p.speed)>2.5||carrierCrewMode())return false;
+ if(carrierForPlayer()!==c||Math.abs(p.speed)>2.5||carrierCrewMode()||p.carrierTransfer||p.carrierAircraftLevel==='hangar')return false;
  const s=spec(p.aircraft);if(s.heli){const pad=carrierPad(c,site);if(carrierPadBusy(c,pad)){toast('Helipad occupied.');return false;}Object.assign(p,{x:pad.x,z:pad.z,hdg:c.heading});}
  else{if(carrierRunwayBusy(c)){toast('Flight deck occupied.');return false;}if(!carrierCompatible(s))return false;Object.assign(p,runwayPoint(c.runways[0],0,dir*c.runways[0].length*.445),{hdg:wrap(c.heading+(dir===-1?Math.PI:0))});}
  Object.assign(p,{y:carrierSurface(),speed:0,throttle:0,pitch:0,bank:0,vy:0,doorOpen:false,carrierClearance:null,carrierRequest:null,carrierRollStart:null});clearPlayerClearance();save(true);closeModal();toast('Positioned on '+(s.heli?'helipad':'launch deck')+'. Request clearance (R).');return true;
@@ -1548,14 +1755,19 @@ function updateCarrierUI(){
  const on=carrierForPlayer()===c,walk=p.carrierControl==='walk',bridge=p.carrierControl==='bridge',busy=carrierRunwayBusy(c);
  $('carrierName').textContent=c.name+' · '+c.id;$('carrierStatus').textContent=Math.round(c.speed*1.94384)+' kt · '+c.runways[0].length+' m runway · '+c.helipads.filter(a=>!carrierPadBusy(c,a)).length+'/4 pads clear';
  $('carrierClearanceStatus').textContent=p.carrierRequest===c.id?'QUEUED · automatic clearance':p.carrierClearance===c.id?'CLEARED · '+(spec(p.aircraft).heli?carrierPad(c,p.carrierPadId).name:'DECK'):busy?'DECK BUSY · AI OPERATIONS':'DECK AVAILABLE';
- $('carrierExit').hidden=!on||walk||bridge;$('carrierExit').disabled=Math.abs(p.speed)>1.5;$('carrierHelm').hidden=!on||bridge;$('carrierHelm').disabled=Math.abs(p.speed)>1.5;$('carrierBoard').hidden=!on||!carrierCrewMode();$('carrierLeaveHelm').hidden=!bridge;$('carrierServices').hidden=!on||carrierCrewMode();$('carrierServices').disabled=Math.abs(p.speed)>2.5;
+ $('carrierExit').hidden=!on||walk||bridge;$('carrierExit').disabled=Math.abs(p.speed)>1.5||!!p.carrierTransfer;$('carrierHelm').hidden=!on||bridge;$('carrierHelm').disabled=Math.abs(p.speed)>1.5;$('carrierBoard').hidden=!on||!carrierCrewMode();$('carrierBoard').disabled=!!p.carrierTransfer;$('carrierLeaveHelm').hidden=!bridge;$('carrierServices').hidden=!on||carrierCrewMode();$('carrierServices').disabled=Math.abs(p.speed)>2.5||!!p.carrierTransfer||p.carrierAircraftLevel==='hangar';
+ $('carrierInterior').hidden=!on||bridge;$('carrierInterior').textContent=walk&&walkLevel()==='hangar'?'Return to flight deck':'Enter carrier interior';$('carrierInterior').disabled=!walk&&!!p.carrierTransfer;
+ $('carrierTransfer').hidden=!on||bridge;$('carrierTransfer').disabled=!!p.carrierTransfer||Math.abs(p.speed)>1.5;$('carrierTransfer').textContent=p.carrierAircraftLevel==='hangar'?'Raise aircraft to deck':'Lower aircraft to hangar';
+ $('carrierLiftStatus').hidden=!on;const trans=p.carrierTransfer,e=trans&&carrierElevator(c,trans.liftId);$('carrierLiftStatus').textContent=trans?(e?.name||'LIFT')+' · '+(trans.stage==='lift'?'MOVING '+Math.round((e.y-HANGAR_Y)/(DECK_Y-HANGAR_Y)*100)+'%':trans.stage==='call'?'CALLING PLATFORM':trans.stage==='wait'?'WAITING FOR DECK':'TOWING AIRCRAFT'):'Aircraft '+(p.carrierAircraftLevel==='hangar'?'in hangar':'on flight deck')+' · '+c.elevators.filter(v=>!v.owner).length+'/2 lifts available';
+ $('carrierLights').hidden=!on;$('carrierLights').textContent='Ship lights · '+c.lights.toUpperCase();$('carrierSearch').hidden=!on;$('carrierSearch').textContent='Searchlights · '+c.searchlightsOn.toUpperCase();
+ $('carrierArea').hidden=!on;$('carrierArea').textContent=bridge?'BRIDGE':walk?carrierArea(c):p.carrierAircraftLevel==='hangar'?'HANGAR · AIRCRAFT':'FLIGHT DECK';
  if(on||p.carrierClearance===c.id||p.carrierRequest===c.id){$('radioButton').textContent=p.carrierRequest===c.id?'Deck queued · wait for clearance':'Request deck clearance (R)';$('atcOps').hidden=false;$('atcOps').textContent=p.carrierRequest===c.id?'HOLD CLEAR · AI DECK OPERATIONS · AUTO CLEARANCE':p.carrierClearance===c.id?'DECK CLEARED · '+(on?'DEPARTURE':'LANDING'):'DECK CONTROL · R TO REQUEST';$('clearance').textContent=p.carrierClearance===c.id?'DECK CLEARED':p.carrierRequest===c.id?'DECK QUEUED':busy?'DECK OCCUPIED':'DECK AVAILABLE';$('clearance').classList.toggle('hold',p.carrierRequest===c.id||busy);}
- $('carrierControlHelp').textContent=bridge?'W/S engine order · A/D steer · Space stop · E leave bridge':walk?'W/S walk · A/D turn · E interact':'R request deck clearance · stop to exit aircraft';
+ $('carrierControlHelp').textContent=bridge?'W/S engine order · A/D steer · Space stop · E leave bridge':walk?'W/S walk · A/D turn · E at stairs, aircraft or lifts':'R request deck clearance · Z exit aircraft';
  if(bridge){$('planeName').textContent=c.name;$('role').textContent='Carrier bridge · helm control';$('throttle').textContent=Math.round(c.order/SHIP_MAX*100)+'%';$('throttleBar').style.width=(c.order/SHIP_MAX*100)+'%';$('speedLabel').textContent='SHIP SPEED';$('speed').textContent=Math.round(c.speed*1.94384);$('speedUnit').textContent=' KTS';$('heading').textContent=String((Math.round(c.heading/rad+360)%360)||360)+'°';$('flightGuide').textContent='HELM '+(c.helm<0?'PORT':c.helm>0?'STARBOARD':'MIDSHIPS')+' · '+Math.round(c.order*1.94384)+' KT ORDER';$('flightStatus').textContent='UNDER WAY';}
- else if(walk){$('planeName').textContent='Deck crew';$('role').textContent='Aircraft parked aboard '+c.name;$('flightGuide').textContent='ON FOOT · W/S walk · A/D turn';$('flightStatus').textContent='ON DECK';}
+ else if(walk){$('planeName').textContent='Deck crew';$('role').textContent=carrierArea(c)+' · '+c.name;$('flightGuide').textContent='ON FOOT · W/S walk · A/D turn · E interact';$('flightStatus').textContent=walkLevel()==='hangar'?'INSIDE SHIP':'ON DECK';}else if(p.carrierTransfer||p.carrierAircraftLevel==='hangar'){$('flightGuide').textContent=p.carrierTransfer?'AIRCRAFT TRANSFER · '+$('carrierLiftStatus').textContent:'HANGAR · Raise aircraft to deck to fly';$('flightStatus').textContent=p.carrierTransfer?'AIRCRAFT TOW':'HANGAR';}
 }
 
-function updateFlight(dt){tickCarriers(dt);if(carrierCrewMode())return;p.prevAir={x:p.x,y:p.y,z:p.z};if(p.crashed){updatePlayerCrash(dt);return;}if(p.atc&&p.clearanceUntil<=p.time){clearPlayerClearance();if(p.atcStage==='departure'){p.atcStage='taxi';p.takeoffRoll=null;}else if(p.atcStage==='landing')p.atcStage='airborne';}advanceTaxiRoute();updateHoldingNavigation();let s=spec(p.aircraft),groundY=carrierSurface(s);if(s.fixedGear)p.gear=true;
+function updateFlight(dt){tickCarriers(dt);if(carrierCrewMode()||p.carrierTransfer||p.ground&&p.carrierAircraftLevel==='hangar'){p.speed=0;p.throttle=0;return;}p.prevAir={x:p.x,y:p.y,z:p.z};if(p.crashed){updatePlayerCrash(dt);return;}if(p.atc&&p.clearanceUntil<=p.time){clearPlayerClearance();if(p.atcStage==='departure'){p.atcStage='taxi';p.takeoffRoll=null;}else if(p.atcStage==='landing')p.atcStage='airborne';}advanceTaxiRoute();updateHoldingNavigation();let s=spec(p.aircraft),groundY=carrierSurface(s);if(s.fixedGear)p.gear=true;
  if(p.autopilot){
   const fuel=fuelHoldEnabled(),override=fuel?['KeyW','KeyS','ArrowUp','ArrowDown','Space']:manualFlightKeys;
   if(override.some(key=>keys.has(key)))stopAutopilot(fuel?'Refuelling hold OFF — manual override.':'Autopilot OFF — pilot input.');
@@ -1640,7 +1852,7 @@ function updateFlight(dt){tickCarriers(dt);if(carrierCrewMode())return;p.prevAir
  if(!p.ground){p.y+=p.vy*dt;if(p.y<=groundY){
    const deck=carrierAt(p.x,p.z),runway=airportOfRunway(p.x,p.z),sink=Math.max(0,-p.vy),absSpeed=Math.abs(p.speed),headingError=runway?runwayHeadingError(runway,p.hdg)/rad:0;
    const light=s.shortField||['skylark','patrol','lifeline'].includes(s.id),stall=runwaySpd(s),maxTouch=stall*1.95;
-   const deckOccupied=deck&&traffic.some(q=>q.carrierId===deck.id&&!['wrecked','crashing'].includes(q.phase)&&q.y<DECK_Y+12&&dist(q,p)<(s.scale+q.sp.scale)*4);
+   const deckOccupied=deck&&traffic.some(q=>q.carrierId===deck.id&&!['wrecked','crashing'].includes(q.phase)&&q.y>DECK_Y-1&&q.y<DECK_Y+12&&dist(q,p)<(s.scale+q.sp.scale)*4);
    const soft=deck?!deckOccupied&&((s.heli&&sink<9&&absSpeed<18)||(!s.heli&&carrierCompatible(s)&&p.gear&&p.carrierClearance===deck.id&&runwayContains(deck.runways[0],p.x,p.z,5,10)&&sink<9&&absSpeed<maxTouch&&Math.abs(p.bank)<.46&&runwayHeadingError(deck,p.hdg)<.60)):s.heli?sink<9&&absSpeed<18:p.gear&&sink<9.0&&absSpeed<maxTouch&&Math.abs(p.bank)<.46&&Math.abs(p.pitch)<.31&&(runway?headingError<48:light&&absSpeed<stall*1.33);
    if(!soft){p.y=groundY;crash(!p.gear&&!s.heli?'Landing gear was retracted':!runway&&!s.heli&&!light?'Runway required':'Hard landing — reduce descent rate and align with runway');return;}
    p.landingRating=s.heli?(sink<2?'SMOOTH HOVER LANDING':'SAFE LANDING'):sink<2.4&&headingError<15&&absSpeed<stall*1.5?'EXCELLENT LANDING':sink<5.2&&absSpeed<stall*1.7?'GOOD LANDING':'FIRM LANDING';
@@ -1660,11 +1872,15 @@ function updateFlight(dt){tickCarriers(dt);if(carrierCrewMode())return;p.prevAir
  if(Math.abs(p.x)>11000||Math.abs(p.z)>11000){p.x=clamp(p.x,-10995,10995);p.z=clamp(p.z,-10995,10995);if(p.autopilot)stopAutopilot('Autopilot OFF — map boundary. Turn back manually.');else toast('Map boundary — turn back toward the airports.');}
  if(p.y<80&&Math.abs(p.speed)>4){const obstacle=buildingBoxes.find(b=>Math.abs(p.x-b.x)<b.w/2+2&&Math.abs(p.z-b.z)<b.d/2+2&&p.y<b.h+2);if(obstacle){crash('Collision with a building');return;}}
  if(p.ground&&isOcean(p.x,p.z)||isOcean(p.x,p.z)&&p.y<groundHeight(s)+1){crash('Water landing');return;}
- if(p.ground&&carrierAt(p.x,p.z)){const c=carrierAt(p.x,p.z),l=carrierLocal(c,p.x,p.z);if(l.x>91&&Math.abs(l.z)<50){crash('Collision with carrier bridge');return;}if(Math.abs(p.speed)>3&&traffic.some(q=>q.carrierId===c.id&&!['wrecked','crashing'].includes(q.phase)&&q.y<DECK_Y+10&&dist(q,p)<(q.sp.scale+s.scale)*4)){crash('Collision with aircraft on carrier deck');return;}}
+ if(p.ground&&carrierAt(p.x,p.z)){const c=carrierAt(p.x,p.z),l=carrierLocal(c,p.x,p.z);if(c.elevators.some(e=>elevatorContains(e,l.x,l.z,1.5)&&e.y<DECK_Y-.08)){p.x=p.prevAir.x;p.z=p.prevAir.z;p.speed=0;p.throttle=0;toast('Elevator opening protected — wait for the platform to return.');return;}if(l.x>91&&Math.abs(l.z)<50){crash('Collision with carrier bridge');return;}if(Math.abs(p.speed)>3&&traffic.some(q=>q.carrierId===c.id&&!['wrecked','crashing'].includes(q.phase)&&q.y>DECK_Y-1&&q.y<DECK_Y+10&&dist(q,p)<(q.sp.scale+s.scale)*4)){crash('Collision with aircraft on carrier deck');return;}}
  if(p.ground&&!s.road&&p.speed>12&&traffic.some(q=>!q.sp.road&&q.y<groundHeight(q.sp)+6&&q.phase!=='wrecked'&&q.phase!=='crashing'&&dist(q,p)<(s.scale+q.sp.scale)*4)){crash('Ground collision with aircraft');return;}
  if(p.ground&&!s.road&&!s.heli&&p.speed>16&&p.incidents.some(i=>i.kind==='runway'&&Math.hypot(p.x-i.x,p.z-i.z)<12)){crash('Collision with disabled runway aircraft');return;}
 }
-function drawPlayer(dt){let s=spec(p.aircraft);activeMesh.position.set(p.x,p.y,p.z);activeMesh.rotation.set(p.pitch,-p.hdg,p.bank,'YXZ');activeMesh.userData.wheels.visible=p.gear||s.heli||s.road||s.fixedGear;animateRotors(activeMesh,dt,p.throttle);updateConcordeVisual(activeMesh,dt,p.ground||p.flaps,p.crashed?0:p.throttle);if(activeMesh.userData.beaconLight){let lit=(sirenOn||p.mission?.kind==='rescue')&&Math.sin(clock*12)>.1;activeMesh.userData.beaconLight.material.emissiveIntensity=lit?3.2:.12;}if(sirenOn&&s.road&&sirenCtx&&sirenOsc)sirenOsc.frequency.setTargetAtTime(620+Math.sin(clock*4.2)*230,sirenCtx.currentTime,.04);activeMesh.visible=cameraMode!==1||p.crashed||carrierCrewMode();if(drawCarrierCrew(dt))return;
+function drawPlayer(dt){let s=spec(p.aircraft);activeMesh.position.set(p.x,p.y,p.z);activeMesh.rotation.set(p.pitch,-p.hdg,p.bank,'YXZ');activeMesh.userData.wheels.visible=p.gear||s.heli||s.road||s.fixedGear;animateRotors(activeMesh,dt,p.throttle);updateConcordeVisual(activeMesh,dt,p.ground||p.flaps,p.crashed?0:p.throttle);if(activeMesh.userData.beaconLight){let lit=(sirenOn||p.mission?.kind==='rescue')&&Math.sin(clock*12)>.1;activeMesh.userData.beaconLight.material.emissiveIntensity=lit?3.2:.12;}if(sirenOn&&s.road&&sirenCtx&&sirenOsc)sirenOsc.frequency.setTargetAtTime(620+Math.sin(clock*4.2)*230,sirenCtx.currentTime,.04);activeMesh.visible=cameraMode!==1||p.crashed||carrierCrewMode()||!!p.carrierTransfer;if(drawCarrierCrew(dt))return;
+ if(p.ground&&carrierForPlayer()&&(p.carrierAircraftLevel==='hangar'||p.carrierTransfer)){
+  const c=carrierForPlayer(),l=carrierLocal(c,p.x,p.z),e=p.carrierTransfer&&carrierElevator(c,p.carrierTransfer.liftId),inLift=p.carrierTransfer?.stage==='lift';
+  const v=inLift?carrierPoint(c,e.x-14,e.z+21):carrierPoint(c,clamp(l.x-13,-105,105),clamp(l.z+24,-720,720));camera.position.set(v.x,inLift?p.y+3:p.carrierAircraftLevel==='deck'?p.y+8:Math.min(p.y+6,DECK_Y-2),v.z);camera.up.set(0,1,0);camera.lookAt(new T.Vector3(p.x,p.y+1,p.z));return;
+ }
  const forward=new T.Vector3(Math.sin(p.hdg),0,-Math.cos(p.hdg)),pos=new T.Vector3(p.x,p.y,p.z);let offset,target;
  if(cameraMode===0){offset=pos.clone().addScaledVector(forward,-(25+s.scale*13)).add(new T.Vector3(0,11+s.scale*5,0));target=pos.clone().addScaledVector(forward,13).add(new T.Vector3(0,3.2,0));}
  else if(cameraMode===1){offset=pos.clone().addScaledVector(forward,2.15*s.scale).add(new T.Vector3(0,1.25*s.scale,0));target=offset.clone().addScaledVector(forward,150).add(new T.Vector3(0,Math.tan(p.pitch)*150,0));}
@@ -1861,7 +2077,7 @@ function tickRescue(dt){const m=p.mission;if(!m||m.kind!=='rescue'||p.crashed||c
  else if(!status.ready&&m.progress>0)m.progress=Math.max(0,m.progress-dt*.6);
 }
 function interact(){
- if(carrierInteract())return;
+ if(carrierInteract())return;if(p.carrierTransfer||p.carrierAircraftLevel==='hangar'){toast('Raise aircraft to the flight deck to resume airport operations.');return;}
  if(p.crashed){if(!p.airCrash)showRecovery();return;}let m=p.mission,a=airportOnGround();
  if(m?.kind==='military'&&m.militaryType!=='airlift'){if(m.phase==='refuel'&&!p.ground){if(!p.refuel)requestRefuel();else connectRefuel();return;}if(m.phase==='support'&&!p.ground){connectRefuel();return;}const status=militaryStatus();if(status?.ready&&!status.duration){advanceMilitary();return;}if(a&&m.phase==='route'){openServices();return;}toast(status?.text||'Follow the military waypoint.');return;}
  if(m?.kind==='rescue'){const status=phaseStatus();if(status?.ready&&!status.duration){if(m.cooldown>0){toast('Prepare the next pass — '+Math.ceil(m.cooldown)+' seconds.');return;}advanceRescue();return;}if(status?.ready&&status.duration){toast('Hold E or hold the action button to continue the rescue.');return;}if(a&&!flexibleRescuePhase(m)&&m.rescueKind!=='runway'){openServices();return;}toast(status?.text||'Follow the SOS marker.');return;}
@@ -1933,7 +2149,7 @@ function positionOnRunway(r,reverse=false){
 
 function setPaused(on){paused=on;keys.clear();p.rescueHold=false;if(sirenGain&&sirenCtx)sirenGain.gain.setTargetAtTime(!on&&sirenOn?.028:0,sirenCtx.currentTime,.08);$('pause').textContent=paused?'▶':'Ⅱ';if(paused&&!menu){$('warning').textContent='PAUSED';$('warning').hidden=false;}else if(!paused)$('warning').hidden=true;}
 function openDispatch(){menu='dispatch';setPaused(true);$('modal').hidden=false;$('modalKicker').textContent='EMERGENCY DISPATCH';$('modalTitle').textContent='Live SOS incidents';showTab('sos');}
-function openServices(){if(carrierCrewMode()){toast('Board your aircraft to access airport services.');return;}let a=airportOnGround();if(!a){toast('Land and stop at an airport to use services.');return;}menu='services';setPaused(true);tab=a.military?'military':'jobs';$('modal').hidden=false;$('modalKicker').textContent='AIRPORT OPERATIONS · '+a.id;$('modalTitle').textContent=a.name;showTab(tab);}
+function openServices(){if(p.carrierTransfer||p.carrierAircraftLevel==='hangar'){toast('Raise aircraft to the flight deck for airport services.');return;}if(carrierCrewMode()){toast('Board your aircraft to access airport services.');return;}let a=airportOnGround();if(!a){toast('Land and stop at an airport to use services.');return;}menu='services';setPaused(true);tab=a.military?'military':'jobs';$('modal').hidden=false;$('modalKicker').textContent='AIRPORT OPERATIONS · '+a.id;$('modalTitle').textContent=a.name;showTab(tab);}
 function showTab(name){tab=name;let a=airportOnGround(),s=spec(p.aircraft);if(!a&&name!=='sos')return;$('tabs').innerHTML=(a?'<button data-tab="jobs">Contracts</button><button data-tab="military">Military</button><button data-tab="sos">SOS dispatch</button><button data-tab="fleet">Fleet</button><button data-tab="runways">'+(s.heli?'Helipad':s.road?'Ground':'Runways')+'</button><button data-tab="service">Maintenance</button>':'<button data-tab="sos">SOS dispatch</button>');[...$('tabs').querySelectorAll('button')].forEach(b=>{b.classList.toggle('active',b.dataset.tab===name);b.onclick=()=>showTab(b.dataset.tab);});let content=$('modalContent');
  if(name==='sos'){
   let rows=p.incidents.slice().sort((i,j)=>dist(p,i)-dist(p,j)).map(i=>{const d=rescueTypes[i.kind],compatible=canRespond(s,i),claimed=p.mission?.incidentId===i.id;return '<div class="job sos-job"><div><span class="tag sos-tag">'+(claimed?'ASSIGNED':i.kind==='runway'?'RUNWAY '+(incidentRunway(i)?runwayName(incidentRunway(i)):'')+' CLOSED · '+i.airport:'SOS · '+d.mode.toUpperCase())+'</span><h3>'+d.title+'</h3><p>'+d.hint+'</p><p class="price">'+(dist(p,i)/1000).toFixed(1)+' km · '+fmt(d.reward)+' · '+d.need+'</p></div><button data-sos="'+i.id+'" '+(!compatible||p.mission?'disabled':'')+'>'+(claimed?'Assigned':compatible?'Respond':'Wrong vehicle')+'</button></div>';});
@@ -1976,7 +2192,7 @@ function spawnAtAirport(id,mode='recovery'){
  else if(mode!=='recovery')return false;
  const s=spec(p.aircraft),pos=spawnLocation(a,s),oldFuel=p.fuel;
  Object.assign(p,{x:pos.x,z:pos.z,y:groundHeight(s)+(a.carrier?DECK_Y:0),hdg:pos.hdg,pitch:0,bank:0,speed:0,vy:0,throttle:0,ground:true,crashed:false,gear:true,flaps:false,autopilot:null,emergency:null,airborneSeconds:0,nextFlightEmergency:65+Math.random()*55,mission:null,refuel:null,flareCount:6,arcadeCharges:6,carrierClearance:null,rescueHold:false,rotationReady:false,landingRating:'',atcStage:'idle',doorOpen:false,taxiRunway:null,taxiPath:[],taxiIndex:0,takeoffRoll:null,landedRunway:null,assignedGate:pos.gate||null,airCrash:null,fuel:mode==='new'?100:Math.max(oldFuel,18),selectedRunway:(pos.runway||a.runways[0]).id});
- p.carrierControl=null;p.deckWalk=null;p.carrierRequest=null;p.carrierRollStart=null;clearPlayerClearance();firstSpawnPending=false;hasSavedFlight=true;
+ for(const c of carriers)for(const e of c.elevators)if(e.owner==='player')e.owner=null;p.carrierControl=null;p.deckWalk=null;p.carrierTransfer=null;p.carrierAircraftLevel='deck';p.carrierRequest=null;p.carrierRollStart=null;clearPlayerClearance();firstSpawnPending=false;hasSavedFlight=true;
  setMesh();camera.position.set(p.x,p.y+18,p.z+45);drawPlayer(1);
  $('camera').textContent='Camera · '+['Chase','Cockpit','Overview'][cameraMode];
  radio(a.id+(s.road?' Ground: rescue unit at the service apron.':s.heli?' Tower: helicopter ready at '+pos.site+'.':' Tower: aircraft ready at '+pos.site+'. Request clearance (R).'));
@@ -2008,7 +2224,18 @@ const map=$('radar').getContext('2d'),att=$('attitude').getContext('2d');functio
  const d=dist(p,t),bearing=Math.atan2(t.x-p.x,-(t.z-p.z)),angle=wrap(bearing-p.hdg)/rad;
  return {target:t,d,bearing:(Math.round(bearing/rad)+360)%360,turn:d<10?'AT TARGET':Math.abs(angle)<15?'STRAIGHT AHEAD':Math.abs(angle)>150?'BEHIND YOU':angle>0?'TURN RIGHT':'TURN LEFT',towing:['towdrive','towrelease'].includes(m.phase)};
 }
-function drawRadar(){let w=310,h=244,nav=groundRescueNav(),hold=activeHoldPlan(),join=activeApproachJoin(),fuelBounds=refuelRadarBounds(w,h),bounds=holdingRadarBounds(hold,join,w,h)||fuelBounds,local=!!(nav&&nav.d<2600||playerFixed()&&p.ground),aLocal=nearestAirport(),field=aLocal.fieldBounds,scale=bounds?bounds.scale:local?nav?clamp(185/(nav.d+350),.055,.19):Math.min((w-32)/(field.maxX-field.minX+160),(h-32)/(field.maxZ-field.minZ+160)):.0117,cx=bounds?bounds.cx:local?nav?(p.x+nav.target.x)/2:(field.maxX+field.minX)/2:0,cz=bounds?bounds.cz:local?nav?(p.z+nav.target.z)/2:(field.maxZ+field.minZ)/2:0,px=x=>w/2+(x-cx)*scale,pz=z=>h/2+(z-cz)*scale;$('radarTitle').textContent=hold?'HOLDING PATTERN':join?'FINAL APPROACH MAP':fuelBounds?'REFUELLING FORMATION':local?(nav?'LOCAL RESCUE MAP':'AIRPORT TAXI MAP'):'REGIONAL RADAR';map.clearRect(0,0,w,h);map.fillStyle='#12323b';map.fillRect(0,0,w,h);map.fillStyle='#284a41';map.fillRect(0,0,px(5650),h);map.fillStyle='#567b60';map.fillRect(px(island.x-island.w/2),pz(island.z-island.d/2),island.w*scale,island.d*scale);for(const c of carriers){map.fillStyle='#c1cbd3';map.fillRect(px(c.x)-3,pz(c.z)-6,6,12);map.font='bold 10px system-ui';map.fillText(c.id,px(c.x)+5,pz(c.z));}map.strokeStyle='#6a928522';const step=local?200:fuelBounds&&scale>.075?250:bounds?1000:2000;for(let x=-10000;x<10000;x+=step){map.beginPath();map.moveTo(px(x),0);map.lineTo(px(x),h);map.stroke();}for(let z=-10000;z<10000;z+=step){map.beginPath();map.moveTo(0,pz(z));map.lineTo(w,pz(z));map.stroke();}
+function drawCarrierInteriorRadar(c){
+ const w=p.deckWalk,px=x=>155+x*.93,pz=z=>122+z*.145;
+ $('radarTitle').textContent='CARRIER INTERIOR · LOWER DECK';map.clearRect(0,0,310,244);map.fillStyle='#132b36';map.fillRect(0,0,310,244);
+ map.fillStyle='#334e58';map.fillRect(px(-116),pz(-738),232*.93,1476*.145);map.fillStyle='#58717a';map.fillRect(px(-112),pz(-440),224*.93,880*.145);
+ map.fillStyle='#263c47';for(const r of c.walkObstacles)map.fillRect(px(r.x-r.w/2),pz(r.z-r.d/2),r.w*.93,Math.max(1,r.d*.145));
+ map.font='bold 9px sans-serif';map.fillStyle='#bddbe5';map.fillText('FLIGHT OPERATIONS',px(-72),pz(-650));map.fillText('AIRCRAFT HANGAR',px(-63),pz(-35));map.fillText('CREW QUARTERS',px(-61),pz(675));
+ for(const e of c.elevators){map.fillStyle=e.owner?'#d5a950':'#72cfb5';map.fillRect(px(e.x-e.w/2),pz(e.z-e.d/2),e.w*.93,e.d*.145);map.fillStyle='#132b36';map.fillText(e.name,px(e.x-20),pz(e.z)+3);}
+ for(const st of c.stairs){map.fillStyle='#f4c761';map.fillRect(px(st.x)-4,pz(st.z)-4,8,8);}
+ if(p.carrierAircraftLevel==='hangar'||p.carrierTransfer){const l=carrierLocal(c,p.x,p.z);map.fillStyle='#85d5f4';map.beginPath();map.arc(px(l.x),pz(l.z),4,0,Math.PI*2);map.fill();}
+ map.fillStyle='#fff3a5';map.beginPath();map.arc(px(w.x),pz(w.z),5,0,Math.PI*2);map.fill();map.strokeStyle='#fff3a5';map.lineWidth=2;map.beginPath();map.moveTo(px(w.x),pz(w.z));map.lineTo(px(w.x)+Math.sin(w.hdg)*10,pz(w.z)-Math.cos(w.hdg)*10);map.stroke();
+}
+function drawRadar(){if(p.carrierControl==='walk'&&walkLevel()==='hangar'&&carrierForPlayer()){drawCarrierInteriorRadar(carrierForPlayer());return;}let w=310,h=244,nav=groundRescueNav(),hold=activeHoldPlan(),join=activeApproachJoin(),fuelBounds=refuelRadarBounds(w,h),bounds=holdingRadarBounds(hold,join,w,h)||fuelBounds,local=!!(nav&&nav.d<2600||playerFixed()&&p.ground),aLocal=nearestAirport(),field=aLocal.fieldBounds,scale=bounds?bounds.scale:local?nav?clamp(185/(nav.d+350),.055,.19):Math.min((w-32)/(field.maxX-field.minX+160),(h-32)/(field.maxZ-field.minZ+160)):.0117,cx=bounds?bounds.cx:local?nav?(p.x+nav.target.x)/2:(field.maxX+field.minX)/2:0,cz=bounds?bounds.cz:local?nav?(p.z+nav.target.z)/2:(field.maxZ+field.minZ)/2:0,px=x=>w/2+(x-cx)*scale,pz=z=>h/2+(z-cz)*scale;$('radarTitle').textContent=hold?'HOLDING PATTERN':join?'FINAL APPROACH MAP':fuelBounds?'REFUELLING FORMATION':local?(nav?'LOCAL RESCUE MAP':'AIRPORT TAXI MAP'):'REGIONAL RADAR';map.clearRect(0,0,w,h);map.fillStyle='#12323b';map.fillRect(0,0,w,h);map.fillStyle='#284a41';map.fillRect(0,0,px(5650),h);map.fillStyle='#567b60';map.fillRect(px(island.x-island.w/2),pz(island.z-island.d/2),island.w*scale,island.d*scale);for(const c of carriers){map.fillStyle='#c1cbd3';map.fillRect(px(c.x)-3,pz(c.z)-6,6,12);map.font='bold 10px system-ui';map.fillText(c.id,px(c.x)+5,pz(c.z));}map.strokeStyle='#6a928522';const step=local?200:fuelBounds&&scale>.075?250:bounds?1000:2000;for(let x=-10000;x<10000;x+=step){map.beginPath();map.moveTo(px(x),0);map.lineTo(px(x),h);map.stroke();}for(let z=-10000;z<10000;z+=step){map.beginPath();map.moveTo(0,pz(z));map.lineTo(w,pz(z));map.stroke();}
  if(local){map.fillStyle='#6d7978';for(const b of buildingBoxes){map.fillRect(px(b.x-b.w/2),pz(b.z-b.d/2),Math.max(1,b.w*scale),Math.max(1,b.d*scale));}for(const a of airports){for(const r of a.runways){for(const path of [r.taxiIn,r.taxiOut]){map.strokeStyle='#91a9a4';map.lineWidth=1.5;map.beginPath();path.forEach((point,i)=>i?map.lineTo(px(point.x),pz(point.z)):map.moveTo(px(point.x),pz(point.z)));map.stroke();}}}}
  if(local&&playerFixed()){for(const a of airports)for(const g of a.gates){map.fillStyle=p.assignedGate===g.id?'#5be9ef':'#a9b6bb';map.fillRect(px(g.x)-3,pz(g.z)-3,6,6);map.font='9px system-ui';map.fillText(g.id.split('-')[1],px(g.x)+5,pz(g.z)+3);}if(p.taxiPath?.length){map.strokeStyle='#ffd05b';map.lineWidth=2.5;map.beginPath();map.moveTo(px(p.x),pz(p.z));for(const v of p.taxiPath.slice(p.taxiIndex))map.lineTo(px(v.x),pz(v.z));map.stroke();}}
  if(hold||join)drawHoldingRadar(hold,join,px,pz);else if(!local)drawMilitaryRadar(px,pz);
@@ -2272,7 +2499,7 @@ function updateMilitaryExtras(){
  fuelRing.visible=!!r&&(!connected||!holding);if(r){fuelRing.position.set(r.t.x,r.t.y,r.t.z);fuelRing.rotation.y=-r.q.hdg;fuelRing.material.color.setHex(ready?0x57ffd4:0xf6d48c);}
  fuelBoom.visible=!!((r||support)&&connected&&holding);if(fuelBoom.visible){const tanker=support?p:r.q,receiver=support?m.contact:p,tail=behind(tanker,15);setBeam(fuelBoom,tail,receiver);}
 }
-$('carrierExit').onclick=exitCarrierAircraft;$('carrierHelm').onclick=takeCarrierHelm;$('carrierBoard').onclick=boardCarrierAircraft;$('carrierLeaveHelm').onclick=leaveCarrierHelm;$('carrierServices').onclick=openServices;
+$('carrierExit').onclick=exitCarrierAircraft;$('carrierHelm').onclick=takeCarrierHelm;$('carrierBoard').onclick=boardCarrierAircraft;$('carrierLeaveHelm').onclick=leaveCarrierHelm;$('carrierServices').onclick=openServices;$('carrierInterior').onclick=toggleCarrierInterior;$('carrierTransfer').onclick=()=>transferAircraft(p.carrierAircraftLevel==='hangar'?'deck':'hangar');$('carrierLights').onclick=()=>carrierToggleLights(false);$('carrierSearch').onclick=()=>carrierToggleLights(true);
 $('waitInspect').onclick=beginWaitingInspection;$('waitAlternate').onclick=changeQueuedRunway;
 $('fuelHoldToggle').onclick=()=>{if(!fuelHoldEnabled())applyFuelHoldInputs();toggleFuelHold();};
 $('fuelHoldApply').onclick=applyFuelHoldInputs;$('fuelHoldCurrent').onclick=()=>{const cfg=useCurrentFuelTargets();if(cfg){$('fuelHoldSpeed').value=String(cfg.kt);$('fuelHoldAltitude').value=String(cfg.ft);}};
@@ -2297,10 +2524,10 @@ function softwareRenderer(){
  if(hy<height){ctx.fillStyle='#'+new T.Color(isOcean(cam.position.x,cam.position.z)?0x246a99:0x7b9c66).multiplyScalar(.18+.82*daylight).getHexString();ctx.fillRect(0,Math.max(0,hy),width,height-Math.max(0,hy));}
   let faces=[];const transform=(v,m)=>{let a=m.elements,x=v[0],y=v[1],z=v[2];return [a[0]*x+a[4]*y+a[8]*z+a[12],a[1]*x+a[5]*y+a[9]*z+a[13],-(a[2]*x+a[6]*y+a[10]*z+a[14])];};
   function clip(poly){let out=[];for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length],ia=a[2]>=.7,ib=b[2]>=.7;if(ia)out.push(a);if(ia!==ib){let t=(.7-a[2])/(b[2]-a[2]);out.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t),.7]);}}return out;}
-  function renderMesh(m,worldMatrix){if(m.parent===skyObjects||m.geometry.type==='RingGeometry'||m.material?.transparent||!m.material||Array.isArray(m.material))return;let geometry=m.geometry,typ=geometry.type,v=boxV,fs=boxF;if(geometry.userData.airfoil){v=geometry.userData.airfoil.points;fs=geometry.userData.airfoil.faces;}else if(typ==='SphereGeometry'){v=sphereV;fs=sphereF;}else if(typ==='CylinderGeometry'){v=cylV;fs=cylF;}else if(typ==='ConeGeometry'){v=coneV;fs=coneF;}else if(typ==='PlaneGeometry'){v=planeV.map(a=>[a[0]*geometry.parameters.width,a[1]*geometry.parameters.height,0]);fs=planeF;}mat.multiplyMatrices(inv,worldMatrix);let me=mat.elements,center=[me[12],me[13],-me[14]],size=Math.max(Math.hypot(me[0],me[1],me[2]),Math.hypot(me[4],me[5],me[6]),Math.hypot(me[8],me[9],me[10]))*(geometry.userData.airfoil?9:1);if(center[2]+size*1.2<.7||center[2]-size>8500||Math.abs(center[0])>center[2]*width/focal/2+size*2||Math.abs(center[1])>center[2]*height/focal/2+size*2)return;
-   if(size*focal/Math.max(center[2],1)<.6)return;let vv=v.map(a=>transform(a,mat));for(let i=0;i<fs.length;i++){let poly=clip(fs[i].map(j=>vv[j]));if(poly.length<3)continue;let pts=poly.map(a=>[width/2+a[0]*focal/a[2],height/2-a[1]*focal/a[2]]);let area=0;for(let j=0;j<pts.length;j++){let a=pts[j],b=pts[(j+1)%pts.length];area+=a[0]*b[1]-b[0]*a[1];}if(typ!=='PlaneGeometry'&&!geometry.userData.airfoil&&area>0)continue;let depth=poly.reduce((sum,a)=>sum+a[2],0)/poly.length;faces.push({pts,depth,layer:m===terrain?.01:m.userData.runwayTile?worldMatrix.elements[13]+1:m.parent===sc&&typ==='BoxGeometry'&&m.scale.y<=.2?m.position.y+1:0,color:col(m.material,typ==='BoxGeometry'?[.78,.87,.69,.82,1.1,.68][i]:1.02),fog:clamp((depth-2300)/10000,0,.55)});}
+  function renderMesh(m,worldMatrix){if(m.parent===skyObjects||m.geometry.type==='RingGeometry'||(m.material?.transparent&&!m.userData.carrierBeam)||!m.material||Array.isArray(m.material))return;let geometry=m.geometry,typ=geometry.type,v=boxV,fs=boxF;if(geometry.userData.airfoil){v=geometry.userData.airfoil.points;fs=geometry.userData.airfoil.faces;}else if(typ==='SphereGeometry'){v=sphereV;fs=sphereF;}else if(typ==='CylinderGeometry'){v=cylV;fs=cylF;}else if(typ==='ConeGeometry'){v=coneV;fs=coneF;}else if(typ==='PlaneGeometry'){v=planeV.map(a=>[a[0]*geometry.parameters.width,a[1]*geometry.parameters.height,0]);fs=planeF;}mat.multiplyMatrices(inv,worldMatrix);let me=mat.elements,center=[me[12],me[13],-me[14]],size=Math.max(Math.hypot(me[0],me[1],me[2]),Math.hypot(me[4],me[5],me[6]),Math.hypot(me[8],me[9],me[10]))*(geometry.userData.airfoil?9:1);if(center[2]+size*1.2<.7||center[2]-size>8500||Math.abs(center[0])>center[2]*width/focal/2+size*2||Math.abs(center[1])>center[2]*height/focal/2+size*2)return;
+   if(size*focal/Math.max(center[2],1)<.6)return;let vv=v.map(a=>transform(a,mat));for(let i=0;i<fs.length;i++){let poly=clip(fs[i].map(j=>vv[j]));if(poly.length<3)continue;let pts=poly.map(a=>[width/2+a[0]*focal/a[2],height/2-a[1]*focal/a[2]]);let area=0;for(let j=0;j<pts.length;j++){let a=pts[j],b=pts[(j+1)%pts.length];area+=a[0]*b[1]-b[0]*a[1];}if(typ!=='PlaneGeometry'&&!geometry.userData.airfoil&&area>0)continue;let depth=poly.reduce((sum,a)=>sum+a[2],0)/poly.length;faces.push({pts,depth,layer:m===terrain?.01:m.userData.runwayTile?worldMatrix.elements[13]+1:m.parent===sc&&typ==='BoxGeometry'&&m.scale.y<=.2?m.position.y+1:0,color:m.userData.carrierLabel?'#16313e':col(m.material,typ==='BoxGeometry'?[.78,.87,.69,.82,1.1,.68][i]:1.02),label:m.userData.carrierLabel,alpha:m.userData.carrierBeam?.10:1,fog:m.userData.carrierBeam?0:clamp((depth-2300)/10000,0,.55)});}
   }
   sc.traverseVisible(m=>{if(m.isInstancedMesh){if(m!==trees&&!m.userData.airportLamp&&!m.userData.runwayTile)return;let temp=new T.Matrix4(),world=new T.Matrix4();for(let i=0;i<m.count;i+=(m.userData.airportLamp||m.userData.runwayTile)?1:2){m.getMatrixAt(i,temp);world.multiplyMatrices(m.matrixWorld,temp);let d=Math.hypot(world.elements[12]-cam.position.x,world.elements[14]-cam.position.z);if(d<(m.userData.runwayTile?8000:m.userData.airportLamp?4500:2100))renderMesh(m,world);}return;}if(m.isMesh)renderMesh(m,m.matrixWorld);});
-  const fogRGB=sc.fog.color.clone().convertLinearToSRGB(),fogCSS='rgba('+Math.round(fogRGB.r*255)+','+Math.round(fogRGB.g*255)+','+Math.round(fogRGB.b*255)+',';faces.sort((a,b)=>a.layer&&b.layer?a.layer-b.layer||b.depth-a.depth:a.layer?-1:b.layer?1:b.depth-a.depth);for(let f of faces){ctx.beginPath();ctx.moveTo(...f.pts[0]);for(let i=1;i<f.pts.length;i++)ctx.lineTo(...f.pts[i]);ctx.closePath();ctx.fillStyle=f.color;ctx.fill();if(f.fog>.04){ctx.fillStyle=fogCSS+f.fog+')';ctx.fill();}}
+  const fogRGB=sc.fog.color.clone().convertLinearToSRGB(),fogCSS='rgba('+Math.round(fogRGB.r*255)+','+Math.round(fogRGB.g*255)+','+Math.round(fogRGB.b*255)+',';faces.sort((a,b)=>a.layer&&b.layer?a.layer-b.layer||b.depth-a.depth:a.layer?-1:b.layer?1:b.depth-a.depth);for(let f of faces){ctx.beginPath();ctx.moveTo(...f.pts[0]);for(let i=1;i<f.pts.length;i++)ctx.lineTo(...f.pts[i]);ctx.closePath();ctx.globalAlpha=f.alpha??1;ctx.fillStyle=f.color;ctx.fill();ctx.globalAlpha=1;if(f.label){const xs=f.pts.map(v=>v[0]),ys=f.pts.map(v=>v[1]),wide=Math.max(...xs)-Math.min(...xs),tall=Math.max(...ys)-Math.min(...ys);if(wide>14&&tall>4){ctx.save();ctx.clip();ctx.fillStyle='#fff4c5';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+clamp(tall*.7,5,32)+'px system-ui';ctx.fillText(f.label,(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2,wide*.94);ctx.restore();}}if(f.fog>.04){ctx.fillStyle=fogCSS+f.fog+')';ctx.fill();}}
   }};return api;
 }

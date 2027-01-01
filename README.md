@@ -1,4 +1,4 @@
-# AirWorks V4.7
+# AirWorks V4.8
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -173,3 +173,10 @@ When flying a compatible military receiver or tanker, open the AERIAL REFUELLING
 ## Moving carriers (V4.7)
 Vanguard and Horizon are moving floating airports, each with a 1,500 m ship, 1,380 m flight deck, four helipads, eight parking stands, and six dedicated AI aircraft. Fighters, helicopters and light aircraft may spawn, land, refuel, accept compatible contracts and use deck services. Large transports and airliners remain at land airports. The deck moves relative to the world; landed aircraft travel and rotate with the ship. Request clearance with R; busy decks queue automatically. For fixed-wing launches, manually taxi to a launch end or choose a launch position in the Runways tab, then complete the deck roll and rotate. Land with clearance, aligned with the deck; a game-style arresting system stops fixed-wing aircraft. Helicopters can select from four helipads. AI deck flights use separate trajectories, holding and takeoff/landing reservations.
 Stop on deck and press Z to exit; W/S walk, A/D or arrows turn, E interacts near the aircraft or bridge. Use Drive carrier to take the helm immediately; W/S changes engine order, A/D or arrows steer, Space stops. E leaves the bridge. Z or Return to aircraft boards your parked aircraft. The ship resumes an ocean patrol when you leave helm control. Ship positions, headings, speed, aircraft and crew mode are saved. The navigable water boundaries protect the ships from land and each other.
+
+## Carrier interiors, aircraft elevators and lighting (V4.8)
+Carriers now have raised, hollow hulls with an explorable lower-level hangar, forward flight operations rooms, passageways, crew quarters and maintenance stations. Press Z to exit an aircraft. Use Enter carrier interior / Return to flight deck, or walk to a marked stairwell and press E. Walk inside with W/S and turn using A/D or arrows. Walls, bulkheads and furniture block movement; use the open passageways. C changes camera.
+
+Each ship has two physical aircraft elevators with safety rails. While stopped aboard the carrier, select Lower aircraft to hangar to request a tow to the nearest available elevator, then watch the platform lower and the aircraft park inside. Use Raise aircraft to deck to reverse the process. Aircraft cannot be flown from inside or during a transfer; wait for clearance and return to the flight deck first. You can watch the tow and elevator on foot or from the aircraft camera. Use Z to reboard after the transfer. Parked aircraft and ongoing lift movement are saved. A dedicated fighter on each carrier also uses an aircraft elevator during its AI operations.
+
+The decks feature runway edge, centreline, end, taxiway and helipad lighting, navigation lights, mast beacons, interior lighting and two sweeping searchlights per ship. Ship lights and Searchlights cycle AUTO / ON / OFF from the carrier panel. AUTO illuminates the ship at dusk or night; interior lighting is always available.
