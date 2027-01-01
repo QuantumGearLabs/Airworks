@@ -1,4 +1,4 @@
-# AirWorks V4.6
+# AirWorks V4.7
 
 Original 3D aviation sandbox. Serve the repository root as a static site (GitHub Pages works). All game files are self-contained, including Three.js r170 and a Canvas software fallback for browsers without WebGL.
 
@@ -169,3 +169,7 @@ Automated flight tests cover the AI's continuous inbound rendezvous, full transf
 ## Refuelling hold (V4.6)
 
 When flying a compatible military receiver or tanker, open the AERIAL REFUELLING panel and set an airspeed in knots and altitude in feet above ground (AGL). Click Set targets, or Use current to capture your existing speed and altitude. Press **M** (or Enable hold) to engage. The aircraft gradually captures both targets using thrust, pitch and speed brakes while you retain manual steering with A/D or the left/right arrows. Targets are limited to safe refuelling ranges for the aircraft. You can change them while the hold is engaged. Press **U** to call a tanker and **T** to arm the connection, as before. The hold remains active after refuelling finishes until you exit it. Press M or H, change throttle or pitch, use Space, or request ATC clearance to return to manual flight; emergencies, unsafe flight and ground contact also cancel the hold. Target presets are saved, but an active mode is never automatically re-engaged when reloading.
+
+## Moving carriers (V4.7)
+Vanguard and Horizon are moving floating airports, each with a 1,500 m ship, 1,380 m flight deck, four helipads, eight parking stands, and six dedicated AI aircraft. Fighters, helicopters and light aircraft may spawn, land, refuel, accept compatible contracts and use deck services. Large transports and airliners remain at land airports. The deck moves relative to the world; landed aircraft travel and rotate with the ship. Request clearance with R; busy decks queue automatically. For fixed-wing launches, manually taxi to a launch end or choose a launch position in the Runways tab, then complete the deck roll and rotate. Land with clearance, aligned with the deck; a game-style arresting system stops fixed-wing aircraft. Helicopters can select from four helipads. AI deck flights use separate trajectories, holding and takeoff/landing reservations.
+Stop on deck and press Z to exit; W/S walk, A/D or arrows turn, E interacts near the aircraft or bridge. Use Drive carrier to take the helm immediately; W/S changes engine order, A/D or arrows steer, Space stops. E leaves the bridge. Z or Return to aircraft boards your parked aircraft. The ship resumes an ocean patrol when you leave helm control. Ship positions, headings, speed, aircraft and crew mode are saved. The navigable water boundaries protect the ships from land and each other.
